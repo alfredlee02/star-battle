@@ -2290,16 +2290,6 @@ const legacyHandlers = {
   },
 };
 
-window.__dbg = { pushed: 0, flushed: 0, ingested: 0, rejected: 0, sample: null };
-const _ingest = ee.ingest.bind(ee);
-ee.ingest = (trades, now) => {
-  const r = _ingest(trades, now);
-  window.__dbg.flushed += trades.length;
-  window.__dbg.ingested += r.events.length;
-  window.__dbg.rejected += trades.length - r.events.length;
-  if (!window.__dbg.sample && trades.length) window.__dbg.sample = { id: trades[0].id, time: trades[0].time, notional: trades[0].notional, now, price: trades[0].price };
-  return r;
-};
 let myFeeds = null;
 let tradeBuf = [];
 let lastDepth = null;
@@ -2311,7 +2301,6 @@ function startFeeds(sym) {
   lastFar = null;
   myFeeds = new Feeds(sym, {
     onTrade: (t) => {
-      window.__dbg.pushed++;
       tradeBuf.push({ id: t.id, side: t.side, notional: t.notional, time: t.time / 1000, price: t.price });
     },
     onLiq: (l) => {

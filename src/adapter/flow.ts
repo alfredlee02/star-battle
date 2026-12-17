@@ -103,6 +103,8 @@ export class Flow {
   private seen = new Set<string>();
   private lastBySide: Partial<Record<Side, TradeIn>> = {};
   lastTrade: TradeIn | null = null;
+  /** 最新成交時間（秒）。用嚟做窗口錨點，避免時鐘偏差令「未來成交」唔入窗口 */
+  private anchorSec = 0;
   extras: FlowExtras = {
     takerFlow: 0,
     retailFlow: 0,
@@ -125,6 +127,7 @@ export class Flow {
     this.seen.clear();
     this.lastBySide = {};
     this.lastTrade = null;
+    this.anchorSec = 0;
     this.extras = {
       takerFlow: 0,
       retailFlow: 0,
@@ -163,6 +166,7 @@ export class Flow {
         this.lastTrade = t;
       }
       this.lastBySide[t.side] = t;
+      if (t.time > this.anchorSec) this.anchorSec = t.time;
       const sec = Math.floor(t.time);
       let s = this.seconds.get(sec);
       if (!s) {
@@ -182,8 +186,9 @@ export class Flow {
       const tier = tierOf(t.notional);
       events.push({ id: t.id, side: t.side, notional: t.notional, heavy: tier !== 'infantry', tier });
     }
+    const pruneBefore = Math.floor(Math.max(nowSec, this.anchorSec)) - WINDOW_S;
     for (const k of [...this.seconds.keys()]) {
-      if (k < Math.floor(floor)) this.seconds.delete(k);
+      if (k < pruneBefore) this.seconds.delete(k);
     }
     if (this.seen.size > 8000) this.seen = new Set([...this.seen].slice(-4000));
     const deltas: FlowDelta[] = [];
@@ -196,16 +201,20 @@ export class Flow {
   }
 
   snapshot(nowSec: number): FlowSnapshot {
-    const startSec = Math.floor(nowSec) - WINDOW_S + 1;
+    // 錨點 = max(本機 now, 最新成交時間)。時鐘慢過交易所時，成交時間會「喺未來」，
+    // 若窗口跟本機 now 就會漏咗最近幾秒（XAUT 實測：price 更新咗但 60 秒窗口 0 筆）。
+    const anchor = Math.max(nowSec, this.anchorSec);
+    const startSec = Math.floor(anchor) - WINDOW_S + 1;
+    const endSec = Math.floor(anchor);
     let buy = 0;
     let sell = 0;
     let buyCount = 0;
     let sellCount = 0;
     let count = 0;
-    let firstTime = nowSec;
-    let lastTime = nowSec - WINDOW_S;
+    let firstTime = anchor;
+    let lastTime = anchor - WINDOW_S;
     let largest: TradeIn | null = null;
-    for (let f = startSec; f <= Math.floor(nowSec); f++) {
+    for (let f = startSec; f <= endSec; f++) {
       const s = this.seconds.get(f);
       if (!s) continue;
       buy += s.buy;
@@ -219,7 +228,7 @@ export class Flow {
     }
     const buckets: FlowBucket[] = [];
     for (let f = 5; f >= 0; f--) {
-      const bStart = Math.floor(nowSec) - f * 10 - 9;
+      const bStart = endSec - f * 10 - 9;
       let b = 0;
       let s2 = 0;
       for (let v = bStart; v < bStart + 10; v++) {
