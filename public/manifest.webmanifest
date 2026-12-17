@@ -1,0 +1,12 @@
+{
+  "name": "⚔ 星際多空之戰",
+  "short_name": "多空之戰",
+  "description": "BTC 與 XAUT 多空之戰：成交流、掛單深度、清算三維度戰場",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "lang": "zh-Hant"
+}
