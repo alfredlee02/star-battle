@@ -1,6 +1,7 @@
 import './app.css';
 import { Feeds } from '../data/feeds.ts';
 import { Flow, tierOf, LIQ_MIN_VISUAL, DIVERGENCE_MIN_SAMPLES } from '../adapter/flow.ts';
+import { StarWarsAudio } from '../audio/starwars.ts';
 var Ye = Object.defineProperty;
 var $e = (e, a, s) =>
   a in e
@@ -2143,7 +2144,7 @@ const A = {
     soundBtn: I.querySelector("[data-sound]"),
     arenaHost: I.querySelector("[data-arena]"),
   },
-  te = new Ge(),
+  te = new StarWarsAudio(),
   ee = new Flow(),
   Ke = new Je();
 let ne = "BTC",
@@ -2285,7 +2286,7 @@ const legacyHandlers = {
       };
       (_.setCharge(r), te.charge(i.side));
     }
-    for (const r of t) r.heavy && te.strike(r.side, !0);
+    for (const r of t) te.strike(r.side, r.heavy);
   },
 };
 
@@ -2305,6 +2306,7 @@ function startFeeds(sym) {
     onLiq: (l) => {
       ee.ingestLiq(l.side, l.notional);
       if (l.notional >= LIQ_MIN_VISUAL) {
+        te.boom(l.notional / 25e4);
         _.pushEvents([{ id: 'L/' + l.id, side: l.side, notional: l.notional, heavy: true, tier: tierOf(l.notional) }]);
       }
     },
