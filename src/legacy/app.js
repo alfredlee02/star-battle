@@ -38,7 +38,7 @@ var F = (e, a, s) => $e(e, typeof a != "symbol" ? a + "" : a, s);
     fetch(n.href, o);
   }
 })();
-const De = "0.1.6";
+const De = __APP_VERSION__;
 class Ge {
   constructor() {
     F(this, "ctx", null);
