@@ -2072,7 +2072,7 @@ const I = document.createElement("div");
 I.className = "app-shell";
 I.innerHTML = [
   '<header class="app-head">',
-  "  <div><h1>⚔豬髀實時大戰</h1><p data-subtitle>個人用現貨主動成交戰場 · 唔含倉位或買賣建議</p></div>",
+  "  <div><h1>⚔豬髀實時大戰<span class=\"version\">v" + De + "</span></h1><p data-subtitle>個人用現貨主動成交戰場 · 唔含倉位或買賣建議</p></div>",
   '  <div class="app-price"><span data-price-label>實時成交價</span><strong data-price>—<small>USDT</small></strong></div>',
   "</header>",
   '<div class="toolbar">',
@@ -2082,7 +2082,6 @@ I.innerHTML = [
   "  </div>",
   '  <span class="chip" data-venue data-live="false">未連線</span>',
   '  <button type="button" class="sound" data-sound aria-pressed="false">音效關（先撳先開）</button>',
-  '  <span class="version">v' + De + "</span>",
   "</div>",
   '<div class="panel">',
   '  <div class="panel-head"><h2>實時戰場</h2><span class="status-line" data-status>準備連線…</span></div>',
