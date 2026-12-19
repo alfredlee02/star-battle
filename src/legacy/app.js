@@ -1,4 +1,5 @@
 import './app.css';
+import { drawSWUnit, drawSWHQ } from './swUnits.js';
 import { Feeds } from '../data/feeds.ts';
 import { Flow, tierOf, LIQ_MIN_VISUAL, DIVERGENCE_MIN_SAMPLES } from '../adapter/flow.ts';
 import { StarWarsAudio } from '../audio/starwars.ts';
@@ -1100,7 +1101,7 @@ function W(e, a, s, t, n, o = 1, d = 0, i = 0) {
     if (!v) return;
     (v.scale(3, 3),
       v.translate(42, 40),
-      bt[n](v, ue[t], t, r / 3, l),
+      drawSWUnit(v, t, n, r / 3, l),
       Be.set(f, L));
   }
   (e.save(), e.translate(a, s));
@@ -1121,6 +1122,14 @@ function W(e, a, s, t, n, o = 1, d = 0, i = 0) {
 }
 function Ne(e, a, s, t, n) {
   const o = ue[n];
+  // v0.2.12: Star Wars style HQ
+  e.save();
+  e.translate(a, s);
+  e.scale(n === "buy" ? t : -t, t);
+  p(e, "#10202870", -1, 1.5, 42, 4.5);
+  drawSWHQ(e, n);
+  e.restore();
+  return;
   if (
     (e.save(),
     e.translate(a, s),
