@@ -1326,14 +1326,9 @@ function yt(e, a, s, t, n = 0.5) {
       s * (se + (1 - se) * f),
     );
   }
+  // 舊嘅淺色波浪前線唔再畫；兩側淡綠／淡紅底色保留
   (H(e, "#4a8a6a12", [0, s * se, ...i, 0, s]),
-    H(e, "#d85f5e12", [a, s * se, ...i, a, s]),
-    e.save(),
-    (e.lineJoin = "round"),
-    S(e, "#10202866", 7, i),
-    S(e, "#c8d0e045", 3.5, i),
-    S(e, "#e8f0ffaa", 1.35, i),
-    e.restore());
+    H(e, "#d85f5e12", [a, s * se, ...i, a, s]));
   const r = Math.min(1.12, Math.max(0.62, a / 680));
   for (const l of ["buy", "sell"]) {
     const f = l === "buy" ? 1 : -1,
@@ -1936,6 +1931,9 @@ function Xe(e) {
   let priceLo = 0;
   let priceHi = 0;
   let midPrice = 0;
+  // 現價標籤只顯示最後一筆成交價（setLiveMid），唔跟掛單簿中價
+  let lastTradePrice = 0;
+  let lastTradeDir = 0; // 1 = 升（綠）, -1 = 跌（紅）, 0 = 未有升跌（深金）
   let midFrac = 0.5;
   let levelsSR = { resistance: [], support: [] };
   let bookOk = false;
@@ -2043,6 +2041,92 @@ function Xe(e) {
       ctx.restore();
     }
   }
+  let priceLabels = [];
+  const fmtPrice = (p) => String(Math.round(p)); // 整數、唔要千位逗號
+  const LIVE_COLOR = { 1: "#0b7a40", "-1": "#b3261e", 0: "#7a5200" };
+  // 價位數字：畫喺山腳／沙地交界上面嘅天空（交界約 0.36h；se 係士兵起步線，再低就係沙地）
+  const SKY_BASE = 0.355;
+  function drawPriceLabels(ctx, w, h) {
+    priceLabels = [];
+    if (!trendOk || !(priceHi > priceLo) || !(midPrice > 0)) return;
+    const size = w <= 500 ? 12 : 14;
+    const rowH = size + 4;
+    const pad = 5;
+    const baseY = h * SKY_BASE;
+    ctx.save();
+    ctx.font = `700 ${size}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+    ctx.textBaseline = "bottom";
+    ctx.lineJoin = "round";
+    const put = (kind, price, x, align, row, color, fontPx = size) => {
+      ctx.font = `700 ${fontPx}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+      const text = fmtPrice(price);
+      const tw = ctx.measureText(text).width;
+      let left = align === "left" ? x : align === "right" ? x - tw : x - tw / 2;
+      left = Math.min(Math.max(left, 3), w - tw - 3);
+      const y = baseY + row * rowH;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(236,245,250,.9)";
+      ctx.strokeText(text, left, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, left, y);
+      const box = { kind, price, text, left, right: left + tw, center: left + tw / 2, anchorX: x, top: y - fontPx, bottom: y, row, fontPx };
+      priceLabels.push(box);
+      return box;
+    };
+    const anchors = [
+      put("lo", priceLo, pad, "left", 0, "#13283a"),
+      put("hi", priceHi, w - pad, "right", 0, "#13283a"),
+    ];
+    const midX = f * w;
+    const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
+    const midSize = w <= 500 ? 24 : 28;
+    const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize);
+    // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
+    {
+      const symText = String(ne || "BTC").toLowerCase();
+      const symSize = size;
+      ctx.font = `700 ${symSize}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+      const sw = ctx.measureText(symText).width;
+      let sLeft = midBox.center - sw / 2;
+      sLeft = Math.min(Math.max(sLeft, 3), w - sw - 3);
+      const symBottom = midBox.top - 1;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(236,245,250,.9)";
+      ctx.strokeText(symText, sLeft, symBottom);
+      ctx.fillStyle = LIVE_COLOR[lastTradeDir];
+      ctx.fillText(symText, sLeft, symBottom);
+      // 避讓計算連品種字一齊計
+      midBox.top = symBottom - symSize;
+      midBox.left = Math.min(midBox.left, sLeft);
+      midBox.right = Math.max(midBox.right, sLeft + sw);
+      priceLabels.push({ kind: "sym", price: shownMid, text: symText, left: sLeft, right: sLeft + sw, center: sLeft + sw / 2, anchorX: midX, top: symBottom - symSize, bottom: symBottom, row: 0, fontPx: symSize });
+    }
+    const hits = (a, b) =>
+      a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 2 && b.top < a.bottom + 2;
+    const sr = [
+      ...levelsSR.resistance.map((p) => ({ kind: "resistance", p, color: "#b3261e" })),
+      ...levelsSR.support.map((p) => ({ kind: "support", p, color: "#0b7a40" })),
+    ];
+    const placed = [];
+    for (const lv of sr) {
+      if (!Number.isFinite(lv.p)) continue;
+      const x = priceToFrac(lv.p, priceLo, priceHi) * w;
+      const text = fmtPrice(lv.p);
+      const tw = ctx.measureText(text).width;
+      // 對正直線左右置中；貼邊時夾返入畫面
+      const lx = x;
+      const align = "center";
+      let left = lx - tw / 2;
+      left = Math.min(Math.max(left, 3), w - tw - 3);
+      let row = 0;
+      for (; row < 3; row++) {
+        const probe = { left, right: left + tw, top: baseY + row * rowH - size, bottom: baseY + row * rowH };
+        if (!anchors.some((b) => hits(probe, b)) && !placed.some((b) => hits(probe, b))) break;
+      }
+      placed.push(put(lv.kind, lv.p, lx, align, row, lv.color));
+    }
+    ctx.restore();
+  }
   function drawFail(ctx, w, h) {
     if (!fieldFail) return;
     ctx.save();
@@ -2096,11 +2180,11 @@ function Xe(e) {
       (d.imageSmoothingEnabled = !0),
       yt(d, i, r, l, f),
       drawLevels(d, i, r));
-    // 現價標線（細）
+    // 現價標線（加粗，顏色跟現價數字：升綠／跌紅／未有升跌深金）
     if (trendOk && priceHi > priceLo) {
       d.save();
-      d.strokeStyle = "rgba(240,195,106,.85)";
-      d.lineWidth = 1.6;
+      d.strokeStyle = LIVE_COLOR[lastTradeDir];
+      d.lineWidth = 3;
       d.setLineDash([3, 4]);
       d.beginPath();
       d.moveTo(i * f, r * se);
@@ -2129,6 +2213,7 @@ function Xe(e) {
         U.lane === k && U.kind !== "air" && Ie(d, i, r, f, l, U, m, Qe);
     }
     for (const k of D) k.kind === "air" && Ie(d, i, r, f, l, k, m, Qe);
+    drawPriceLabels(d, i, r);
     drawFail(d, i, r);
     (je(m), (e.dataset.battleActiveAttacks = String(D.length)));
     e.dataset.battleBookCols = String(bookCols.filter((c) => c.soldierCount > 0).length);
@@ -2180,6 +2265,10 @@ function Xe(e) {
         refreshFail();
         rebuildCols();
       },
+      resetLivePrice() {
+        lastTradePrice = 0;
+        lastTradeDir = 0;
+      },
       clearPriceAxis() {
         trendOk = false;
         priceLo = priceHi = midPrice = 0;
@@ -2189,6 +2278,8 @@ function Xe(e) {
       },
       setLiveMid(p) {
         if (!Number.isFinite(p) || p <= 0) return;
+        if (lastTradePrice > 0 && p !== lastTradePrice) lastTradeDir = p > lastTradePrice ? 1 : -1;
+        lastTradePrice = p;
         midPrice = p;
         if (trendOk && priceHi > priceLo) {
           if (p < priceLo) {
@@ -2264,6 +2355,11 @@ function Xe(e) {
           bookOk,
           trendOk,
           fieldFail,
+          levels: levelsSR,
+          priceLabels,
+          lastTradePrice,
+          lastTradeDir,
+          lastTradeColor: LIVE_COLOR[lastTradeDir],
           cols: bookCols.length,
           armed: bookCols.filter((c) => c.soldierCount > 0).length,
           vehicles: bookCols.filter((c) => c.hasVehicle).length,
@@ -2283,7 +2379,6 @@ I.className = "app-shell";
 I.innerHTML = [
   '<header class="app-head">',
   "  <div><h1>⚔豬髀實時大戰<span class=\"version\">v" + De + "</span></h1><p data-subtitle>個人用多空戰場 · 左右係價位 · 企兵係而家掛單 · 唔含倉位或買賣建議</p></div>",
-  '  <div class="app-price"><span data-price-label>實時成交價</span><strong data-price>—<small>USDT</small></strong></div>',
   "</header>",
   '<div class="toolbar">',
   '  <div class="symbol-switch" role="group" aria-label="標的">',
@@ -2338,8 +2433,6 @@ I.innerHTML = [
 `);
 _e.append(I);
 const A = {
-    price: I.querySelector("[data-price]"),
-    priceLabel: I.querySelector("[data-price-label]"),
     venue: I.querySelector("[data-venue]"),
     status: I.querySelector("[data-status]"),
     fail: I.querySelector("[data-fail]"),
@@ -2515,8 +2608,7 @@ const legacyHandlers = {
     const s = Date.now() / 1e3,
       { events: t, deltas: n, flow: o } = ee.ingest(e, s);
     (ee.lastTrade &&
-      (A.price.innerHTML = We(ee.lastTrade.price) + "<small>USDT</small>",
-        _.setLiveMid && _.setLiveMid(ee.lastTrade.price)),
+      (_.setLiveMid && _.setLiveMid(ee.lastTrade.price)),
       Ct(o),
       _.pushEvents(t),
       _.setFills(ee.fills()));
@@ -2681,12 +2773,12 @@ function Se(e) {
       (_ = Xe(A.arenaHost)));
     for (const a of I.querySelectorAll("[data-symbol]"))
       a.setAttribute("aria-pressed", a.dataset.symbol === e ? "true" : "false");
-    ((A.price.innerHTML = "—<small>USDT</small>"),
-      A.flow.classList.add("hidden"),
+    (      A.flow.classList.add("hidden"),
       $(null),
       K("切換至 " + oe[e].label + "…"),
       startFeeds(oe[e]));
     _.clearPriceAxis();
+    _.resetLivePrice && _.resetLivePrice();
     trend.start(oe[e].binance);
   }
 }
