@@ -2077,30 +2077,6 @@ function Xe(e) {
       put("lo", priceLo, pad, "left", 0, "#13283a"),
       put("hi", priceHi, w - pad, "right", 0, "#13283a"),
     ];
-    const midX = f * w;
-    const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
-    const midSize = w <= 500 ? 24 : 28;
-    const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize);
-    // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
-    {
-      const symText = String(ne || "BTC").toLowerCase();
-      const symSize = size;
-      ctx.font = `700 ${symSize}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
-      const sw = ctx.measureText(symText).width;
-      let sLeft = midBox.center - sw / 2;
-      sLeft = Math.min(Math.max(sLeft, 3), w - sw - 3);
-      const symBottom = midBox.top - 1;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(236,245,250,.9)";
-      ctx.strokeText(symText, sLeft, symBottom);
-      ctx.fillStyle = LIVE_COLOR[lastTradeDir];
-      ctx.fillText(symText, sLeft, symBottom);
-      // 避讓計算連品種字一齊計
-      midBox.top = symBottom - symSize;
-      midBox.left = Math.min(midBox.left, sLeft);
-      midBox.right = Math.max(midBox.right, sLeft + sw);
-      priceLabels.push({ kind: "sym", price: shownMid, text: symText, left: sLeft, right: sLeft + sw, center: sLeft + sw / 2, anchorX: midX, top: symBottom - symSize, bottom: symBottom, row: 0, fontPx: symSize });
-    }
     const hits = (a, b) =>
       a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 2 && b.top < a.bottom + 2;
     const sr = [
@@ -2124,6 +2100,31 @@ function Xe(e) {
         if (!anchors.some((b) => hits(probe, b)) && !placed.some((b) => hits(probe, b))) break;
       }
       placed.push(put(lv.kind, lv.p, lx, align, row, lv.color));
+    }
+    // 現價數字同品種字最後先畫，蓋喺左右端、支持、壓力字上面（重疊照留）
+    const midX = f * w;
+    const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
+    const midSize = w <= 500 ? 28 : 32;
+    const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize);
+    // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
+    {
+      const symText = String(ne || "BTC").toLowerCase();
+      const symSize = size;
+      ctx.font = `700 ${symSize}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+      const sw = ctx.measureText(symText).width;
+      let sLeft = midBox.center - sw / 2;
+      sLeft = Math.min(Math.max(sLeft, 3), w - sw - 3);
+      const symBottom = midBox.top - 1;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(236,245,250,.9)";
+      ctx.strokeText(symText, sLeft, symBottom);
+      ctx.fillStyle = LIVE_COLOR[lastTradeDir];
+      ctx.fillText(symText, sLeft, symBottom);
+      // 避讓計算連品種字一齊計
+      midBox.top = symBottom - symSize;
+      midBox.left = Math.min(midBox.left, sLeft);
+      midBox.right = Math.max(midBox.right, sLeft + sw);
+      priceLabels.push({ kind: "sym", price: shownMid, text: symText, left: sLeft, right: sLeft + sw, center: sLeft + sw / 2, anchorX: midX, top: symBottom - symSize, bottom: symBottom, row: 0, fontPx: symSize });
     }
     ctx.restore();
   }
