@@ -2,6 +2,8 @@ import './app.css';
 import { Feeds } from '../data/feeds.ts';
 import { Flow, tierOf, LIQ_MIN_VISUAL, DIVERGENCE_MIN_SAMPLES } from '../adapter/flow.ts';
 import { StarWarsAudio } from '../audio/starwars.ts';
+import { TrendStrip } from '../trend/trend.ts';
+import { buildColumns, priceToFrac, VEHICLE_RATIO, ARTILLERY_RATIO, MIN_RATIO } from '../battle/bookFormation.ts';
 var Ye = Object.defineProperty;
 var $e = (e, a, s) =>
   a in e
@@ -1717,12 +1719,45 @@ function Qt(e, a, s, t, n, o, d) {
   e.restore();
 }
 function At(e, a, s, t, n, o, d, i, r) {
+  /* r = book columns (or legacy garrison). n = midFrac (現價). */
   const l = s * ve(t),
-    f = Oe(n, t),
     L = a <= 500,
     g = R(a / 760, L ? 0.76 : 0.65, 1.24) * (0.76 + t * 0.11);
+  if (!r || !r.length) return;
+  // book columns mode: each item has xFrac/side/soldierCount
+  if (r[0] && typeof r[0].xFrac === 'number') {
+    const cols = r.filter((c) => (c.index % be) === t && c.soldierCount > 0);
+    for (const y of cols) {
+      const h = y.side;
+      const x0 = a * R(y.xFrac, 0.03, 0.97);
+      const depthY = l + s * (0.008 * ((y.index % 3) - 1));
+      if (y.hasVehicle) {
+        W(
+          e,
+          x0,
+          depthY,
+          h,
+          y.artillery ? 'artillery' : 'armor',
+          g * 0.88 * ze.garrison[h][y.artillery ? 'artillery' : 'armor'],
+          o + t,
+          0,
+        );
+      }
+      const nSold = y.soldierCount;
+      for (let si = 0; si < nSold; si++) {
+        const spread = ((si + 0.5) / nSold - 0.5) * 0.018;
+        const q = o * (0.9 + (si % 5) * 0.07) + si;
+        const qx = a * R(y.xFrac + spread, 0.02, 0.98);
+        const E = depthY + s * (0.01 + ((si % 3) - 1) * 0.012);
+        W(e, qx, E, h, 'infantry', g * (0.82 + (si % 4) * 0.04), q * 2.1, 0);
+      }
+    }
+    return;
+  }
+  // legacy decorative garrison fallback
+  const f = Oe(n, t);
   for (const h of pe) {
-    const v = h === "buy" ? 1 : -1,
+    const v = h === 'buy' ? 1 : -1,
       T = v > 0 ? 0.083 : 0.917,
       D = f - v * (0.027 + 0.007 * Math.sin(t * 2.4));
     let C = 0;
@@ -1733,13 +1768,14 @@ function At(e, a, s, t, n, o, d, i, r) {
     }
     const B = D - T,
       y = r[h][t];
+    if (!y) continue;
     W(
       e,
       a * (T + B * y.vehicle),
       l,
       h,
-      y.artillery ? "artillery" : "armor",
-      g * 0.88 * ze.garrison[h][y.artillery ? "artillery" : "armor"],
+      y.artillery ? 'artillery' : 'armor',
+      g * 0.88 * ze.garrison[h][y.artillery ? 'artillery' : 'armor'],
       o + t,
       0,
     );
@@ -1748,7 +1784,7 @@ function At(e, a, s, t, n, o, d, i, r) {
         M = Math.sin(Q) * 0.012 * (1 - C * 0.55),
         q = a * (T + B * (b.post + M)),
         E = l + s * (0.01 + b.depth);
-      W(e, q, E, h, "infantry", g * b.scale, Q * (b.patrol ? 4.8 : 2.1), 0);
+      W(e, q, E, h, 'infantry', g * b.scale, Q * (b.patrol ? 4.8 : 2.1), 0);
     }
   }
 }
@@ -1759,8 +1795,8 @@ function Ie(e, a, s, t, n, o, d, i) {
     f = l === "buy" ? 1 : -1,
     L = Oe(t, o.lane),
     g = s * ve(o.lane);
-  o.kind === "grenade" && r >= 0.24 && (o.throwLine ?? (o.throwLine = L));
-  const h = o.throwLine ?? L,
+  o.kind === "grenade" && r >= 0.24 && (o.throwLine ?? (o.throwLine = (o.targetFrac ?? L)));
+  const h = o.throwLine ?? o.targetFrac ?? L,
     v = R(a / 715, 0.56, 1.34) * (0.85 + 0.09 * o.lane),
     T = 1 - (1 - Math.min(1, r / 0.46)) ** 2,
     D = h - f * 0.022,
@@ -1896,12 +1932,41 @@ function Xe(e) {
     M = null,
     q = !0,
     E = 0;
-  const O = { buy: re(T, "buy", !1), sell: re(T, "sell", !1) },
-    X = {
-      buy: re(T ^ 2654435769, "buy", !0),
-      sell: re(T ^ 2654435769, "sell", !0),
-    },
-    G = (m) => m.toLocaleString("zh-HK", { maximumFractionDigits: 2 });
+  let bookCols = [];
+  let priceLo = 0;
+  let priceHi = 0;
+  let midPrice = 0;
+  let midFrac = 0.5;
+  let levelsSR = { resistance: [], support: [] };
+  let bookOk = false;
+  let trendOk = false;
+  let fieldFail = '';
+  const G = (m) => m.toLocaleString("zh-HK", { maximumFractionDigits: 2 });
+  function rebuildCols() {
+    if (!bookOk || !trendOk || !(priceHi > priceLo) || !midPrice || i <= 0) {
+      bookCols = [];
+      return;
+    }
+    // lastSpotBook kept on closure via setSpotBook
+    if (!lastSpotBook) {
+      bookCols = [];
+      return;
+    }
+    bookCols = buildColumns(
+      lastSpotBook.bids,
+      lastSpotBook.asks,
+      priceLo,
+      priceHi,
+      midPrice,
+      i,
+    );
+  }
+  let lastSpotBook = null;
+  function refreshFail() {
+    if (!trendOk) fieldFail = '走勢讀取失敗';
+    else if (!bookOk) fieldFail = '掛單讀取失敗';
+    else fieldFail = '';
+  }
   function J(m) {
     for (const N of pe) {
       const P = o.querySelector('[data-side="' + N + '"]'),
@@ -1949,9 +2014,56 @@ function Xe(e) {
   function Qe(m) {
     y.push(m);
   }
+  function drawLevels(ctx, w, h) {
+    if (!trendOk || !(priceHi > priceLo)) return;
+    const top = h * se;
+    const bot = h * 0.96;
+    for (const p of levelsSR.resistance) {
+      const x = priceToFrac(p, priceLo, priceHi) * w;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,116,108,.72)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bot);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const p of levelsSR.support) {
+      const x = priceToFrac(p, priceLo, priceHi) * w;
+      ctx.save();
+      ctx.strokeStyle = "rgba(79,220,139,.72)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bot);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function drawFail(ctx, w, h) {
+    if (!fieldFail) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(12,14,18,.55)";
+    ctx.fillRect(0, h * 0.28, w, h * 0.22);
+    ctx.fillStyle = "#ffb0a6";
+    ctx.font = '600 15px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fieldFail, w / 2, h * 0.39);
+    ctx.restore();
+  }
   function Ae(m) {
     if (i <= 0 || r <= 0) return;
     const N = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // L / f = 現價喺價位軸上嘅位置（唔再跟買賣百分比）
+    const targetFrac = trendOk && priceHi > priceLo && midPrice
+      ? priceToFrac(midPrice, priceLo, priceHi)
+      : 0.5;
+    L = targetFrac;
+    midFrac = targetFrac;
     if (!N && q) {
       const k = g ? R(m - g, 0, 100) / 1e3 : 0;
       ((l += k), (f += (L - f) * (1 - Math.exp(-k * 2.9))));
@@ -1964,7 +2076,15 @@ function Xe(e) {
       const k = C.shift(),
         U = k.tier ?? Pe(k.notional),
         V = Mt(T, k.id, U, i <= 500);
-      (D.push({ trade: k, kind: U, start: m, ...V }),
+      let tf = f;
+      if (Number.isFinite(k.price) && trendOk && priceHi > priceLo) {
+        tf = priceToFrac(k.price, priceLo, priceHi);
+      } else if (k.side === "buy") {
+        tf = Math.min(0.97, f + 0.05);
+      } else {
+        tf = Math.max(0.03, f - 0.05);
+      }
+      (D.push({ trade: k, kind: U, start: m, targetFrac: tf, ...V }),
         v++,
         (h = m),
         (e.dataset.battleDeployments = String(v)),
@@ -1975,17 +2095,30 @@ function Xe(e) {
     (Q && m - Q.start >= he && ((Q = null), (b = null), Ze()),
       (d.imageSmoothingEnabled = !0),
       yt(d, i, r, l, f),
-      Q &&
-        (d.save(),
-        (d.strokeStyle = "#fff3ca99"),
-        (d.lineWidth = 1.5),
-        d.setLineDash([4, 8]),
-        d.beginPath(),
-        d.moveTo(i * 0.5, r * 0.34),
-        d.lineTo(i * 0.5, r * 0.94),
-        d.stroke(),
-        d.restore()));
-    const P = i <= 500 ? X : O;
+      drawLevels(d, i, r));
+    // 現價標線（細）
+    if (trendOk && priceHi > priceLo) {
+      d.save();
+      d.strokeStyle = "rgba(240,195,106,.85)";
+      d.lineWidth = 1.6;
+      d.setLineDash([3, 4]);
+      d.beginPath();
+      d.moveTo(i * f, r * se);
+      d.lineTo(i * f, r * 0.96);
+      d.stroke();
+      d.restore();
+    }
+    Q &&
+      (d.save(),
+      (d.strokeStyle = "#fff3ca99"),
+      (d.lineWidth = 1.5),
+      d.setLineDash([4, 8]),
+      d.beginPath(),
+      d.moveTo(i * f, r * 0.34),
+      d.lineTo(i * f, r * 0.94),
+      d.stroke(),
+      d.restore());
+    const P = bookOk && trendOk ? bookCols : [];
     for (let k = 0; k < be; k++) {
       (At(d, i, r, k, f, l, D, m, P),
         Q &&
@@ -1996,7 +2129,10 @@ function Xe(e) {
         U.lane === k && U.kind !== "air" && Ie(d, i, r, f, l, U, m, Qe);
     }
     for (const k of D) k.kind === "air" && Ie(d, i, r, f, l, k, m, Qe);
+    drawFail(d, i, r);
     (je(m), (e.dataset.battleActiveAttacks = String(D.length)));
+    e.dataset.battleBookCols = String(bookCols.filter((c) => c.soldierCount > 0).length);
+    e.dataset.battleMidFrac = String(f.toFixed(4));
   }
   function ke() {
     const m = e.getBoundingClientRect();
@@ -2008,8 +2144,9 @@ function Xe(e) {
     ((a.width = Math.round(i * N)),
       (a.height = Math.round(r * N)),
       d.setTransform(a.width / i, 0, 0, a.height / r, 0, 0),
-      (e.dataset.battleBuyUnits = String(i <= 500 ? be * 3 : St)),
-      (e.dataset.battleSellUnits = e.dataset.battleBuyUnits),
+      rebuildCols(),
+      (e.dataset.battleBuyUnits = String(bookCols.filter((c) => c.side === "buy" && c.soldierCount > 0).length)),
+      (e.dataset.battleSellUnits = String(bookCols.filter((c) => c.side === "sell" && c.soldierCount > 0).length)),
       Ae(performance.now()));
   }
   function Ce(m) {
@@ -2023,7 +2160,64 @@ function Xe(e) {
     (E = requestAnimationFrame(Ce)),
     {
       setShare(m) {
-        L = Zt(m);
+        /* 下面百分比條仍用；戰場分界線改跟現價，唔再跟 share */
+      },
+      setPriceAxis(range, mid, levels) {
+        if (!range || !(range.high > range.low) || !Number.isFinite(mid)) {
+          trendOk = false;
+          priceLo = priceHi = midPrice = 0;
+          levelsSR = { resistance: [], support: [] };
+          bookCols = [];
+          refreshFail();
+          return;
+        }
+        // 價走出範圍就重新定闊度（呼叫端應已用最新 K 線 range）
+        priceLo = range.low;
+        priceHi = range.high;
+        midPrice = mid;
+        levelsSR = levels || { resistance: [], support: [] };
+        trendOk = true;
+        refreshFail();
+        rebuildCols();
+      },
+      clearPriceAxis() {
+        trendOk = false;
+        priceLo = priceHi = midPrice = 0;
+        levelsSR = { resistance: [], support: [] };
+        bookCols = [];
+        refreshFail();
+      },
+      setLiveMid(p) {
+        if (!Number.isFinite(p) || p <= 0) return;
+        midPrice = p;
+        if (trendOk && priceHi > priceLo) {
+          if (p < priceLo) {
+            const pad = (priceHi - p) * 0.06;
+            priceLo = p - pad;
+          } else if (p > priceHi) {
+            const pad = (p - priceLo) * 0.06;
+            priceHi = p + pad;
+          }
+          rebuildCols();
+        }
+      },
+      setSpotBook(snap) {
+        if (!snap || !bookOk) {
+          lastSpotBook = null;
+          bookCols = [];
+          return;
+        }
+        lastSpotBook = snap;
+        if (Number.isFinite(snap.mid) && snap.mid > 0) midPrice = snap.mid;
+        rebuildCols();
+      },
+      setBookOk(ok) {
+        bookOk = !!ok;
+        if (!bookOk) {
+          lastSpotBook = null;
+          bookCols = [];
+        }
+        refreshFail();
       },
       pushEvents(m) {
         const N = [];
@@ -2061,6 +2255,21 @@ function Xe(e) {
       setActive(m) {
         ((q = m), m || ((C = []), (D = [])));
       },
+      debugField() {
+        return {
+          priceLo,
+          priceHi,
+          midPrice,
+          midFrac: f,
+          bookOk,
+          trendOk,
+          fieldFail,
+          cols: bookCols.length,
+          armed: bookCols.filter((c) => c.soldierCount > 0).length,
+          vehicles: bookCols.filter((c) => c.hasVehicle).length,
+          thresholds: { VEHICLE_RATIO, ARTILLERY_RATIO, MIN_RATIO },
+        };
+      },
       destroy() {
         (cancelAnimationFrame(E), we.disconnect(), e.replaceChildren());
       },
@@ -2073,7 +2282,7 @@ const I = document.createElement("div");
 I.className = "app-shell";
 I.innerHTML = [
   '<header class="app-head">',
-  "  <div><h1>⚔豬髀實時大戰<span class=\"version\">v" + De + "</span></h1><p data-subtitle>個人用現貨主動成交戰場 · 唔含倉位或買賣建議</p></div>",
+  "  <div><h1>⚔豬髀實時大戰<span class=\"version\">v" + De + "</span></h1><p data-subtitle>個人用多空戰場 · 左右係價位 · 企兵係而家掛單 · 唔含倉位或買賣建議</p></div>",
   '  <div class="app-price"><span data-price-label>實時成交價</span><strong data-price>—<small>USDT</small></strong></div>',
   "</header>",
   '<div class="toolbar">',
@@ -2087,18 +2296,21 @@ I.innerHTML = [
   '<div class="panel">',
   '  <div class="panel-head"><h2>實時戰場</h2><span class="status-line" data-status>準備連線…</span></div>',
   '  <div class="fail-box hidden" data-fail></div>',
-  "  <div data-arena></div>",
+  '  <div class="arena-col" data-arena-col>',
+  '    <div data-trend></div>',
+  "    <div data-arena></div>",
+  '  </div>',
   '  <div class="flow-block hidden" data-flow>',
   '    <div class="battle-duel">',
-  '      <div class="battle-buy"><span>↗ 主動買入</span><b data-buy-pct>—<em>%</em></b><small data-buy-amt>—</small></div>',
-  '      <div class="battle-sell"><span>主動賣出 ↘</span><b data-sell-pct>—<em>%</em></b><small data-sell-amt>—</small></div>',
+  '      <div class="battle-buy"><span>↗ 買方</span><b data-buy-pct>—<em>%</em></b><small data-buy-amt>—</small></div>',
+  '      <div class="battle-sell"><span>賣方 ↘</span><b data-sell-pct>—<em>%</em></b><small data-sell-amt>—</small></div>',
   "    </div>",
   '    <div class="battle-frontline" aria-hidden="true"><i data-front-bar></i><b data-front-knob>⚔</b></div>',
   '    <p class="battle-caption" data-caption></p>',
   '    <div class="battle-buckets" data-buckets></div>',
   '    <p class="battle-print" data-largest></p>',
   "  </div>",
-  '  <p class="foot-note">畫面規則移植自 Apache-2.0 開源「趨勢判斷工作台」多空之戰視覺；本頁獨立接公開現貨成交流，唔讀其他工具數據。加到主畫面後，圖示可能被系統快取；更新後若圖示未變，可移除再加一次。音效受瀏覽器限制，要你親自撳「音效」先會響。</p>',
+  '  <p class="foot-note">畫面規則移植自 Apache-2.0 開源「趨勢判斷工作台」多空之戰視覺；本頁獨立接公開現貨成交、期貨深度同期貨清算，唔讀其他工具數據。加到主畫面後，圖示可能被系統快取；更新後若圖示未變，可移除再加一次。音效受瀏覽器限制，要你親自撳「音效」先會響。</p>',
   "</div>",
   '<div class="panel">',
   '  <div class="panel-head"><h2>深度 · 清算 · 分歧</h2><span class="status-line" data-x-status>—</span></div>',
@@ -2116,9 +2328,9 @@ I.innerHTML = [
   '      <div class="x-row"><span>空單被平</span><b class="g" data-x-liq-short>—</b></div>',
   '      <div class="x-row"><span>最大一擊</span><b data-x-liq-big>—</b></div>',
   '      <div class="x-note" data-x-liq-note>—</div></div>',
-  '    <div class="x-card"><div class="x-title">大單 vs 散單（60 秒）</div>',
-  '      <div class="x-row"><span>大單流向（金額）</span><b data-x-taker>—</b></div>',
-  '      <div class="x-row"><span>散單流向（筆數）</span><b data-x-retail>—</b></div>',
+  '    <div class="x-card"><div class="x-title">金額 vs 筆數（60 秒）</div>',
+  '      <div class="x-row"><span>金額流向</span><b data-x-taker>—</b></div>',
+  '      <div class="x-row"><span>筆數流向</span><b data-x-retail>—</b></div>',
   '      <div class="x-note" data-x-div>—</div></div>',
   '  </div>',
   '</div>',
@@ -2183,12 +2395,41 @@ function $(e) {
 function K(e, a = !1) {
   ((A.status.textContent = e), A.status.classList.toggle("error", a));
 }
+let lastFlow = null;
+/**
+ * 前線同買賣百分比用同一個混合值：
+ * 70% 現貨 60 秒主動成交方向 + 30% 期貨近牆買賣掛單失衡。
+ * 期貨深度未同步／失效時只用現貨，並喺說明標出。
+ */
+function blendShare(e) {
+  const spot = Ue(e.buy, e.sell);
+  if (spot === null) return null;
+  const taker = (e.buy - e.sell) / (e.buy + e.sell);
+  const d = depthUsable();
+  let blended = taker;
+  let depthImb = null;
+  if (d) {
+    const tot = d.bidUsd + d.askUsd;
+    depthImb = tot > 0 ? (d.bidUsd - d.askUsd) / tot : 0;
+    blended = 0.7 * taker + 0.3 * depthImb;
+  }
+  const buy = Math.min(100, Math.max(0, 50 + 50 * blended));
+  return { buy, mode: d ? "mixed" : "spot", taker, depthImb };
+}
+function depthUsable() {
+  if (!depthOk || !lastDepth) return null;
+  return lastDepth;
+}
 function Ct(e) {
-  const a = Ue(e.buy, e.sell);
-  if (a === null) {
+  lastFlow = e;
+  const bs = blendShare(e);
+  if (bs === null) {
     A.flow.classList.add("hidden");
     return;
   }
+  const a = Math.round(bs.buy * 10) / 10;
+  A.flow.dataset.frontMode = bs.mode;
+  A.flow.dataset.frontBuy = a.toFixed(1);
   (A.flow.classList.remove("hidden"),
     (A.buyPct.innerHTML = a.toFixed(1) + "<em>%</em>"),
     (A.sellPct.innerHTML = (100 - a).toFixed(1) + "<em>%</em>"),
@@ -2197,7 +2438,13 @@ function Ct(e) {
     (A.frontBar.style.width = a + "%"),
     (A.frontKnob.style.left = a + "%"),
     (A.caption.textContent =
-      "近60秒 · 主動成交額占比 · 單一現貨市場 · " +
+      (bs.mode === "mixed"
+        ? "近60秒 · 百分比同前線 = 70% 現貨主動成交方向 + 30% 期貨近牆（±0.3%）掛單失衡 · 下面金額係現貨主動成交額"
+        : "近60秒 · 百分比同前線 = 只用現貨主動成交方向（期貨近牆未同步或失效） · 下面金額係現貨主動成交額") +
+      (bs.mode === "mixed" && lastDepth && !lastDepth.covered
+        ? " · 期貨本地簿未覆蓋足 ±0.3%"
+        : "") +
+      " · " +
       e.count +
       " 秒有成交 · 交易所 " +
       (de ?? "—")));
@@ -2268,7 +2515,8 @@ const legacyHandlers = {
     const s = Date.now() / 1e3,
       { events: t, deltas: n, flow: o } = ee.ingest(e, s);
     (ee.lastTrade &&
-      (A.price.innerHTML = We(ee.lastTrade.price) + "<small>USDT</small>"),
+      (A.price.innerHTML = We(ee.lastTrade.price) + "<small>USDT</small>",
+        _.setLiveMid && _.setLiveMid(ee.lastTrade.price)),
       Ct(o),
       _.pushEvents(t),
       _.setFills(ee.fills()));
@@ -2294,11 +2542,19 @@ let myFeeds = null;
 let tradeBuf = [];
 let lastDepth = null;
 let lastFar = null;
+let lastSpotBook = null;
+let depthOk = false;
+let spotBookOk = false;
 function startFeeds(sym) {
   if (myFeeds) myFeeds.stop();
   tradeBuf = [];
   lastDepth = null;
   lastFar = null;
+  lastSpotBook = null;
+  depthOk = false;
+  spotBookOk = false;
+  _.setBookOk(false);
+  _.setSpotBook(null);
   myFeeds = new Feeds(sym, {
     onTrade: (t) => {
       tradeBuf.push({ id: t.id, side: t.side, notional: t.notional, time: t.time / 1000, price: t.price });
@@ -2307,10 +2563,34 @@ function startFeeds(sym) {
       ee.ingestLiq(l.side, l.notional);
       if (l.notional >= LIQ_MIN_VISUAL) {
         te.boom(l.notional / 25e4);
-        _.pushEvents([{ id: 'L/' + l.id, side: l.side, notional: l.notional, heavy: true, tier: tierOf(l.notional) }]);
+        // 多單被平（l.side = buy）= 強制賣出 → 由右邊空軍出；空單被平 → 由左邊多軍出。面板計數照用 l.side。
+        _.pushEvents([{ id: 'L/' + l.id, side: l.side === 'buy' ? 'sell' : 'buy', notional: l.notional, heavy: true, tier: tierOf(l.notional), price: l.price }]);
       }
     },
-    onDepth: (d) => { lastDepth = d; },
+    onDepth: (d) => { lastDepth = d; depthOk = true; },
+    onDepthState: (ok) => {
+      depthOk = ok;
+      if (!ok) lastDepth = null; // 唔用上一份深度頂住
+    },
+    onSpotBook: (d) => {
+      lastSpotBook = d;
+      if (spotBookOk) _.setSpotBook(d);
+    },
+    onSpotBookState: (ok) => {
+      spotBookOk = ok;
+      _.setBookOk(ok);
+      if (!ok) {
+        lastSpotBook = null;
+        _.setSpotBook(null);
+      } else if (lastSpotBook) {
+        _.setSpotBook(lastSpotBook);
+      }
+      if (X && X.status) {
+        X.status.textContent = myFeeds
+          ? '掛單 ' + (ok ? 'OK' : '未同步') + ' · 深度 ' + (lastDepth ? (lastDepth.covered ? 'OK' : 'OK（未覆蓋足 ±0.3%）') : depthOk ? '…' : '未同步') + ' · 遠牆 ' + (lastFar ? 'OK' : '…')
+          : '未連線';
+      }
+    },
     onFarDepth: (d) => { lastFar = d; },
     onStatus: (st) => { legacyHandlers.onStatus(st.trades, st.venue, null); },
   });
@@ -2343,6 +2623,11 @@ function xBars(i, b, buy, sell) {
   b.style.width = ((100 * sell) / tot).toFixed(1) + '%';
 }
 function updateExtras() {
+  if (!lastDepth) {
+    X.bid.textContent = '—';
+    X.ask.textContent = '—';
+    xBars(X.bidBar, X.askBar, 0, 0);
+  }
   if (lastDepth) {
     X.bid.textContent = '$' + xUsd(lastDepth.bidUsd);
     X.ask.textContent = '$' + xUsd(lastDepth.askUsd);
@@ -2366,13 +2651,16 @@ function updateExtras() {
     X.taker.textContent = (ex.takerFlow * 100).toFixed(0) + '%';
     X.retail.textContent = (ex.retailFlow * 100).toFixed(0) + '%';
     const d = ex.divergence;
-    const tag = Math.abs(d) < 0.25 ? '一致' : d > 0 ? '大單買／散單賣' : '大單賣／散單買';
+    const tag = Math.abs(d) < 0.25 ? '一致' : d > 0 ? '金額偏買／筆數偏賣' : '金額偏賣／筆數偏買';
     X.div.textContent = '分歧 ' + (d >= 0 ? '+' : '') + d.toFixed(2) + '（範圍 ±2）· ' + tag;
   }
-  const st = myFeeds ? '深度 ' + (lastDepth ? 'OK' : '…') + ' · 遠牆 ' + (lastFar ? 'OK' : '…') : '未連線';
+  const bookLive = spotBookOk === true; const st = myFeeds ? '掛單 ' + (bookLive ? 'OK' : '未同步') + ' · 深度 ' + (lastDepth ? (lastDepth.covered ? 'OK' : 'OK（未覆蓋足 ±0.3%）') : depthOk ? '…' : '未同步') + ' · 遠牆 ' + (lastFar ? 'OK' : '…') : '未連線';
   X.status.textContent = st;
 }
 window.setInterval(updateExtras, 250);
+window.setInterval(() => {
+  if (lastFlow && fe) Ct(ee.snapshot(Date.now() / 1e3));
+}, 1000);
 
 window.setInterval(() => {
   if (!tradeBuf.length) return;
@@ -2387,6 +2675,7 @@ function Se(e) {
       (fe = !1),
       (Te = 0),
       ee.reset(),
+      (lastFlow = null),
       Ke.reset(),
       _.destroy(),
       (_ = Xe(A.arenaHost)));
@@ -2397,6 +2686,8 @@ function Se(e) {
       $(null),
       K("切換至 " + oe[e].label + "…"),
       startFeeds(oe[e]));
+    _.clearPriceAxis();
+    trend.start(oe[e].binance);
   }
 }
 for (const e of I.querySelectorAll("[data-symbol]"))
@@ -2426,6 +2717,15 @@ window.addEventListener("online", () => {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
+const trend = new TrendStrip(I.querySelector('[data-trend]'));
+trend.onChange((snap) => {
+  if (snap.state === 'ok' && snap.range) {
+    _.setPriceAxis(snap.range, snap.range.last, snap.levels);
+  } else {
+    _.clearPriceAxis();
+  }
+});
+trend.start(oe.BTC.binance);
 startFeeds(oe.BTC);
 window.__battleLive = {
   get symbol() {
@@ -2444,4 +2744,18 @@ window.__battleLive = {
     return De;
   },
   switchSymbol: Se,
+  trend: () => trend.debug(),
+  field: () => _.debugField(),
+  spotBook: () => lastSpotBook ? { mid: lastSpotBook.mid, bids: lastSpotBook.bids.length, asks: lastSpotBook.asks.length, ok: spotBookOk } : { ok: spotBookOk },
+  testSetBookOk: (ok) => { spotBookOk = !!ok; _.setBookOk(!!ok); if (!ok) { lastSpotBook = null; _.setSpotBook(null); } },
+  testClearTrend: () => _.clearPriceAxis(),
+  testRestoreTrend: () => { const s = trend.snapshot(); if (s.state === 'ok' && s.range) _.setPriceAxis(s.range, s.range.last, s.levels); },
+  front: () => ({
+    mode: A.flow.dataset.frontMode ?? null,
+    buy: A.flow.dataset.frontBuy ?? null,
+    caption: A.caption.textContent,
+    depthOk,
+    depth: lastDepth ? { bidUsd: lastDepth.bidUsd, askUsd: lastDepth.askUsd, mid: lastDepth.mid, covered: lastDepth.covered, bids: lastDepth.bids.length, asks: lastDepth.asks.length, time: lastDepth.time } : null,
+    spot: lastFlow ? { buy: lastFlow.buy, sell: lastFlow.sell } : null,
+  }),
 };

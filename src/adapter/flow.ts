@@ -45,6 +45,7 @@ export interface FlowEvent {
   notional: number;
   heavy: boolean;
   tier: Tier;
+  price: number;
 }
 
 export interface FlowDelta {
@@ -184,7 +185,7 @@ export class Flow {
       g[t.side] += t.notional;
       byMs.set(ms, g);
       const tier = tierOf(t.notional);
-      events.push({ id: t.id, side: t.side, notional: t.notional, heavy: tier !== 'infantry', tier });
+      events.push({ id: t.id, side: t.side, notional: t.notional, heavy: tier !== 'infantry', tier, price: t.price });
     }
     const pruneBefore = Math.floor(Math.max(nowSec, this.anchorSec)) - WINDOW_S;
     for (const k of [...this.seconds.keys()]) {
