@@ -2104,7 +2104,7 @@ function Xe(e) {
     // 現價數字同品種字最後先畫，蓋喺左右端、支持、壓力字上面（重疊照留）
     const midX = f * w;
     const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
-    const midSize = w <= 500 ? 28 : 32;
+    const midSize = w <= 500 ? 32 : 36;
     const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize);
     // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
     {
