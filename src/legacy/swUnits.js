@@ -363,8 +363,6 @@ const SW = {};
   }
   function atat(e, fire) {
     e.save();
-    // match old AT-AT height (~25 units) so it does not cover the current price
-    e.scale(0.7, 0.7);
     // far legs
     atatLeg(e, -15, IMP.lo, 0.6);
     atatLeg(e, 6.5, IMP.lo, 0.6);
