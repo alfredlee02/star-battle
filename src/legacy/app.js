@@ -2555,7 +2555,7 @@ const legacyHandlers = {
       };
       (_.setCharge(r), te.charge(i.side));
     }
-    for (const r of t) te.strike(r.side, r.heavy);
+    for (const r of t) te.strike(r.side, r.notional);
   },
 };
 
