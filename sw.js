@@ -1,9 +1,9 @@
 /* star-battle service worker — 由 vite plugin 注入 precache 清單同 build hash */
-const CACHE = 'star-battle-mxvuu61s';
+const CACHE = 'star-battle-mxvye78a';
 const ASSETS = [
   "./",
   "./assets/index-DOF8M6XL.css",
-  "./assets/index-VIFCGH77.js",
+  "./assets/index-D_4DDFbC.js",
   "./chibi/buy-air.png",
   "./chibi/buy-armor.png",
   "./chibi/buy-artillery.png",
@@ -19,7 +19,8 @@ const ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./sounds/nuclear-atom-rumble.mp3"
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
