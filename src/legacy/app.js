@@ -1973,13 +1973,13 @@ function Xe(e) {
     ctx.font = `700 ${size}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
     ctx.textBaseline = "bottom";
     ctx.lineJoin = "round";
-    const put = (kind, price, x, align, row, color, fontPx = size) => {
+    const put = (kind, price, x, align, row, color, fontPx = size, yOff = 0) => {
       ctx.font = `700 ${fontPx}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
       const text = fmtPrice(price);
       const tw = ctx.measureText(text).width;
       let left = align === "left" ? x : align === "right" ? x - tw : x - tw / 2;
       left = Math.min(Math.max(left, 3), w - tw - 3);
-      const y = baseY + row * rowH;
+      const y = baseY + row * rowH + yOff;
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(236,245,250,.9)";
       ctx.strokeText(text, left, y);
@@ -2020,8 +2020,9 @@ function Xe(e) {
     // 現價數字同品種字最後先畫，蓋喺左右端、支持、壓力字上面（重疊照留）
     const midX = f * w;
     const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
-    const midSize = w <= 500 ? 32 : 36;
-    const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize);
+    const midSize = w <= 500 ? 38 : 42;
+    // v0.2.18 預覽：現價數字加大 6px，現價數字連上面品種字成組向上移 8px
+    const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize, -8);
     // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
     {
       const symText = String(ne || "BTC").toLowerCase();
