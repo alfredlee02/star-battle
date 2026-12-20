@@ -35,3 +35,11 @@
 @media(max-width:560px){.toolbar input[type=range][data-volume]{width:80px}}
 
 .toolbar .sound-ctl{display:inline-flex;align-items:center;gap:8px}
+
+/* 戰場全螢幕掣 */
+.army-fs-btn{position:absolute;right:8px;bottom:8px;z-index:3;width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff40;border-radius:6px;background:#061520b8;color:#f4f1ea;cursor:pointer;opacity:.82;transition:opacity .15s}
+.army-fs-btn:hover,.army-fs-btn:focus-visible{opacity:1;background:#061520e6}
+.army-fs-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.army-stage:fullscreen{width:100vw;height:100vh;margin:0;border:0;background:#1c303e}
+.army-stage:fullscreen .army-fs-btn{right:14px;bottom:14px;width:40px;height:40px}
+@media(max-width:560px){.army-fs-btn{width:30px;height:30px;right:6px;bottom:40px}.army-stage:fullscreen .army-fs-btn{right:8px;bottom:44px;width:34px;height:34px}.army-fs-btn svg{width:18px;height:18px}}

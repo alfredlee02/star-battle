@@ -1776,8 +1776,47 @@ function Xe(e) {
   const o = document.createElement("div");
   ((o.className = "army-readouts"),
     (o.innerHTML =
-      '<div class="army-readout" data-side="buy"><span>多軍買入</span><strong>—</strong></div><div class="army-readout" data-side="sell"><span>空軍賣出</span><strong>—</strong></div>'),
-    e.replaceChildren(a, s, t, n, o));
+      '<div class="army-readout" data-side="buy"><span>多軍買入</span><strong>—</strong></div><div class="army-readout" data-side="sell"><span>空軍賣出</span><strong>—</strong></div>'));
+  // 戰場全螢幕：右下角掣 + double click 切換（標準 Fullscreen API）
+    {
+      const fsBtn = document.createElement("button");
+      fsBtn.type = "button";
+      fsBtn.className = "army-fs-btn";
+      const icoEnter = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+      const icoExit = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+      const isFs = () => document.fullscreenElement === e;
+      const syncFs = () => {
+        const on = isFs();
+        fsBtn.innerHTML = on ? icoExit : icoEnter;
+        fsBtn.setAttribute("aria-label", on ? "離開全螢幕" : "全螢幕");
+        fsBtn.title = on ? "離開全螢幕" : "全螢幕";
+        fsBtn.dataset.fs = on ? "true" : "false";
+      };
+      let lastFsToggle = 0;
+      const toggleFs = () => {
+        const now = performance.now();
+        if (now - lastFsToggle < 350) return;
+        lastFsToggle = now;
+        if (isFs()) document.exitFullscreen?.().catch(() => {});
+        else if (e.requestFullscreen) e.requestFullscreen().catch(() => {});
+      };
+      fsBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggleFs();
+      });
+      fsBtn.addEventListener("dblclick", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      e.addEventListener("dblclick", (ev) => {
+        if (fsBtn.contains(ev.target)) return;
+        ev.preventDefault();
+        toggleFs();
+      });
+      document.addEventListener("fullscreenchange", syncFs);
+      syncFs();
+      e.replaceChildren(a, s, t, n, o, fsBtn);
+  }
   const d = a.getContext("2d");
   let i = 0,
     r = 0,
@@ -1803,7 +1842,14 @@ function Xe(e) {
   let midPrice = 0;
   // 現價標籤只顯示最後一筆成交價（setLiveMid），唔跟掛單簿中價
   let lastTradePrice = 0;
-  let lastTradeDir = 0; // 1 = 升（綠）, -1 = 跌（紅）, 0 = 未有升跌（深金）
+  let lastTradeDir = 0; // 1 = 高過 24 小時前（綠）, -1 = 低過（紅）, 0 = 未有 24 小時參考（深金）
+  let ref24h = 0; // 24 小時前價格（Binance 24hr ticker openPrice）；0 = 未有
+  function apply24hColor() {
+    if (!(ref24h > 0) || !(lastTradePrice > 0)) return;
+    if (lastTradePrice > ref24h) lastTradeDir = 1;
+    else if (lastTradePrice < ref24h) lastTradeDir = -1;
+    // 相等：保留上一個顏色
+  }
   let midFrac = 0.5;
   let levelsSR = { resistance: [], support: [] };
   let bookOk = false;
@@ -2139,6 +2185,12 @@ function Xe(e) {
       resetLivePrice() {
         lastTradePrice = 0;
         lastTradeDir = 0;
+        ref24h = 0;
+      },
+      setRef24h(p) {
+        if (!Number.isFinite(p) || p <= 0) return;
+        ref24h = p;
+        apply24hColor();
       },
       clearPriceAxis() {
         trendOk = false;
@@ -2149,8 +2201,9 @@ function Xe(e) {
       },
       setLiveMid(p) {
         if (!Number.isFinite(p) || p <= 0) return;
-        if (lastTradePrice > 0 && p !== lastTradePrice) lastTradeDir = p > lastTradePrice ? 1 : -1;
+        // 現價顏色唔再逐筆比較，改為同 24 小時前比較（apply24hColor）
         lastTradePrice = p;
+        apply24hColor();
         midPrice = p;
         if (trendOk && priceHi > priceLo) {
           if (p < priceLo) {
@@ -2231,6 +2284,7 @@ function Xe(e) {
           lastTradePrice,
           lastTradeDir,
           lastTradeColor: LIVE_COLOR[lastTradeDir],
+          ref24h,
           cols: bookCols.length,
           armed: bookCols.filter((c) => c.soldierCount > 0).length,
           vehicles: bookCols.filter((c) => c.hasVehicle).length,
@@ -2654,6 +2708,8 @@ function Se(e) {
       startFeeds(oe[e]));
     _.clearPriceAxis();
     _.resetLivePrice && _.resetLivePrice();
+    resetRef24h();
+    loadRef24h(e);
     trend.start(oe[e].binance);
   }
 }
@@ -2732,8 +2788,45 @@ trend.onChange((snap) => {
     _.clearPriceAxis();
   }
 });
+// 現價顏色：同滾動 24 小時前比較。參考價用本頁同一批 Binance 現貨 host 嘅 24hr ticker openPrice
+//（openTime = 而家減 24 小時）。讀唔到就保留深金或上一個有效 24 小時顏色，唔會退返逐筆顏色。
+const REF24_HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"];
+const REF24_REFRESH_MS = 60_000;
+let ref24Seq = 0;
+const ref24State = { symbol: null, price: 0, openTime: 0, at: 0, host: null, error: null };
+async function loadRef24h(symKey) {
+  const seq = ++ref24Seq;
+  let got = null, err = null;
+  for (const host of REF24_HOSTS) {
+    try {
+      const r = await fetch(host + "/api/v3/ticker/24hr?symbol=" + oe[symKey].binance, { cache: "no-store" });
+      if (!r.ok) throw new Error("ticker24h " + r.status);
+      const j = await r.json();
+      const open = Number(j.openPrice);
+      if (!Number.isFinite(open) || open <= 0) throw new Error("ticker24h bad openPrice");
+      got = { price: open, openTime: Number(j.openTime), host };
+      break;
+    } catch (e) {
+      err = e;
+    }
+  }
+  if (seq !== ref24Seq || symKey !== ne) return; // 已切換品種或有更新請求，丟棄
+  if (got) {
+    Object.assign(ref24State, { symbol: symKey, price: got.price, openTime: got.openTime, at: Date.now(), host: got.host, error: null });
+    _.setRef24h && _.setRef24h(got.price);
+  } else {
+    ref24State.error = String(err && err.message ? err.message : err);
+    // 讀唔到：唔改顏色（深金或上一個有效 24 小時顏色）
+  }
+}
+function resetRef24h() {
+  ref24Seq++;
+  Object.assign(ref24State, { symbol: null, price: 0, openTime: 0, at: 0, host: null, error: null });
+}
+setInterval(() => loadRef24h(ne), REF24_REFRESH_MS);
 trend.start(oe.BTC.binance);
 startFeeds(oe.BTC);
+loadRef24h(ne);
 window.__battleLive = {
   get symbol() {
     return ne;
@@ -2753,6 +2846,7 @@ window.__battleLive = {
   switchSymbol: Se,
   trend: () => trend.debug(),
   field: () => _.debugField(),
+  ref24h: () => ({ ...ref24State }),
   spotBook: () => lastSpotBook ? { mid: lastSpotBook.mid, bids: lastSpotBook.bids.length, asks: lastSpotBook.asks.length, ok: spotBookOk } : { ok: spotBookOk },
   testSetBookOk: (ok) => { spotBookOk = !!ok; _.setBookOk(!!ok); if (!ok) { lastSpotBook = null; _.setSpotBook(null); } },
   testClearTrend: () => _.clearPriceAxis(),
