@@ -1,5 +1,5 @@
 import './app.css';
-import { drawSWUnit, drawSWHQ } from './swUnits.js';
+import { drawChibiUnit, drawChibiHQ, onChibiReady } from './chibiUnits.js';
 import { Feeds } from '../data/feeds.ts';
 import { Flow, tierOf, LIQ_MIN_VISUAL, DIVERGENCE_MIN_SAMPLES } from '../adapter/flow.ts';
 import { StarWarsAudio } from '../audio/starwars.ts';
@@ -1091,122 +1091,12 @@ const bt = {
   },
   Be = new Map();
 function W(e, a, s, t, n, o = 1, d = 0, i = 0) {
-  const r = n === "infantry" ? Math.round(Math.sin(d) * 3) : 0,
-    l = n === "grenade" ? Math.round(i * 4) / 4 : i > 0.4 ? 1 : 0,
-    f = [t, n, r, l].join("/");
-  let L = Be.get(f);
-  if (!L) {
-    ((L = document.createElement("canvas")), (L.width = 252), (L.height = 180));
-    const v = L.getContext("2d");
-    if (!v) return;
-    (v.scale(3, 3),
-      v.translate(42, 40),
-      drawSWUnit(v, t, n, r / 3, l),
-      Be.set(f, L));
-  }
-  (e.save(), e.translate(a, s));
-  const g =
-      n === "infantry" || n === "grenade"
-        ? 9
-        : n === "armor" && t === "sell"
-          ? 14
-          : n === "artillery" && t === "sell"
-            ? 20
-            : 22,
-    h = n === "armor" && t === "sell" ? 3.2 : 2.6;
-  (n !== "air" && p(e, "#0a1a2566", 0, -0.4, o * g, o * h),
-    e.scale(t === "buy" ? o : -o, o),
-    (e.imageSmoothingEnabled = !0),
-    e.drawImage(L, -42, -40, 84, 60),
-    e.restore());
+  // Q 版預覽：用批准嘅 Q 版 sprite
+  drawChibiUnit(e, a, s, t, n, o, d, i);
 }
 function Ne(e, a, s, t, n) {
-  const o = ue[n];
-  // v0.2.12: Star Wars style HQ
-  e.save();
-  e.translate(a, s);
-  e.scale(n === "buy" ? t : -t, t);
-  p(e, "#10202870", -1, 1.5, 42, 4.5);
-  drawSWHQ(e, n);
-  e.restore();
-  return;
-  if (
-    (e.save(),
-    e.translate(a, s),
-    e.scale(n === "buy" ? t : -t, t),
-    p(e, "#10202870", -5, 2, 44, 5),
-    n === "buy")
-  ) {
-    (u(
-      e,
-      "M-42 1 L-40 -8 L-28 -12 L-6 -10 L-2 1Z",
-      Z(e, -12, 14, "#c4b898", "#8a7a58", "#4a4030"),
-      c,
-    ),
-      u(e, "M-38 -7 L-28 -11 L-8 -9 L-10 -6Z", "#a89870"),
-      u(e, "M-34 -6 L-14 -7 L-13 -3 L-35 -2Z", "#2a3030"),
-      w(e, o.signal, -28, -5.5, 4, 1),
-      S(e, "#6a7470", 2.2, [-20, -10, -20, -30]),
-      u(
-        e,
-        "M-30 -28 Q-20 -38 -10 -28 L-20 -24Z",
-        Z(e, -38, 14, "#c8d0d4", "#6a747e", "#3a444c"),
-        c,
-        0.7,
-      ),
-      p(e, o.signal, -20, -28, 2.2, 1.4),
-      S(e, "#8a949c", 1.2, [-20, -28, -20, -22]),
-      u(
-        e,
-        "M-4 1 Q2 -8 12 -12 L26 -2 L24 2 L0 3Z",
-        Z(e, -12, 16, "#9a9078", "#5a5440", "#2a2820"),
-        "#3a3830",
-        0.8,
-      ));
-    for (const d of [
-      [10, -1],
-      [18, 0],
-    ]) {
-      const i = d[0],
-        r = d[1];
-      u(
-        e,
-        "M" + i + " " + r + " l5 -1 3 1.5 -.3 3.5 -4.5 .8 -3.2 -1.2Z",
-        "#7a7054",
-        "#485144",
-        0.5,
-      );
-    }
-  } else {
-    (u(
-      e,
-      "M-42 1 L-40 -12 L-32 -18 L-10 -16 L-4 1Z",
-      Z(e, -18, 20, "#c5ced6", "#5a636c", "#1a1f28"),
-      c,
-    ),
-      u(e, "M-38 -10 L-32 -17 L-12 -15 L-14 -9Z", "#8a939c"),
-      u(e, "M-34 -8 L-16 -9 L-15 -4 L-35 -3Z", c));
-    for (const d of [-34, -22])
-      (S(e, "#3a4048", 2.4, [d, -14, d, -36]),
-        p(e, "#c5ced6", d, -36, 4, 2.2),
-        p(e, "#ff9c8f66", d, -36, 2, 1.1));
-    (u(
-      e,
-      "M-36 -38 L-20 -42 L-12 -38 L-14 -32 L-34 -30Z",
-      Z(e, -42, 12, "#eef2f5", "#6a737c", c),
-      c,
-    ),
-      w(e, o.coat, -30, -35, 3.5, 1.6),
-      u(
-        e,
-        "M-8 1 L-2 -8 L12 -12 L26 -1 L24 2Z",
-        Z(e, -12, 14, "#9aa3ab", "#3a4048", "#11161b"),
-        c,
-        0.8,
-      ),
-      S(e, "#c5ced6", 0.7, [-4, -5, 10, -10, 22, 0]));
-  }
-  e.restore();
+  // Q 版預覽：Q 版 HQ sprite
+  drawChibiHQ(e, a, s, t, n);
 }
 function pt(e, a, s) {
   const t = document.createElement("canvas");
@@ -1313,6 +1203,9 @@ function pt(e, a, s) {
 }
 const se = 172 / 400;
 let Y;
+onChibiReady(() => {
+  Y = void 0;
+});
 function yt(e, a, s, t, n = 0.5) {
   if (a < 1 || s < 1) return;
   const o = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
