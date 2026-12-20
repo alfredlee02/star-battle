@@ -1231,39 +1231,7 @@ function yt(e, a, s, t, n = 0.5) {
   // 舊嘅淺色波浪前線唔再畫；兩側淡綠／淡紅底色保留
   (H(e, "#4a8a6a12", [0, s * se, ...i, 0, s]),
     H(e, "#d85f5e12", [a, s * se, ...i, a, s]));
-  const r = Math.min(1.12, Math.max(0.62, a / 680));
-  for (const l of ["buy", "sell"]) {
-    const f = l === "buy" ? 1 : -1,
-      L = ue[l],
-      g = Math.min(1.1, a / 620),
-      h = a * (l === "buy" ? 0.09 : 0.91) - f * 30 * g,
-      v = s * 0.4 - 51 * g,
-      T = 1.5 * Math.sin(t * 2 + f);
-    (e.save(),
-      e.translate(h, v),
-      e.scale(f * r, r),
-      S(e, "#1a2430", 2, [0, 2, 0, -17]),
-      S(e, "#c8d0e0", 0.85, [-0.45, 2, -0.45, -18]),
-      u(
-        e,
-        "M.6 -17 Q6 -20 13 -17.3 Q18 " +
-          (-15.5 + T) +
-          " 22 " +
-          (-17 + T) +
-          " L19 " +
-          (-12 + T) +
-          " L22 " +
-          (-8 + T) +
-          " Q16 " +
-          (-6.4 + T) +
-          " 10 -9 Q4 -10.7 .6 -8.4Z",
-        Z(e, -18, 12, L.light, L.coat, L.dark),
-        "#1a2430",
-        0.6,
-      ),
-      u(e, "M3 -15 L6.9 -15.4 L9 -13.1 L7.2 -10.8 L4.1 -11.4Z", L.edge),
-      e.restore());
-  }
+  // 舊 HQ 旗已刪：Q 版 HQ 圖本身已有旗
 }
 function x(e, a, s, t, n, o) {
   if (n < 0 || n >= 1) return;
@@ -2289,7 +2257,10 @@ I.innerHTML = [
   '    <button type="button" data-symbol="XAUT" aria-pressed="false">XAUT 黃金</button>',
   "  </div>",
   '  <span class="chip" data-venue data-live="false">未連線</span>',
-  '  <button type="button" class="sound" data-sound aria-pressed="false">音效關（先撳先開）</button>',
+  '<div class="sound-ctl">',
+  '  <button type="button" class="sound" data-sound aria-pressed="false" aria-label="音效">音效</button>',
+  '  <label class="vol"><input type="range" min="0" max="100" step="0.5" value="67.5" data-volume aria-label="聲量"></label>',
+  '</div>',
   "</div>",
   '<div class="panel">',
   '  <div class="panel-head"><h2>實時戰場</h2><span class="status-line" data-status>準備連線…</span></div>',
@@ -2350,6 +2321,7 @@ const A = {
     buckets: I.querySelector("[data-buckets]"),
     largest: I.querySelector("[data-largest]"),
     soundBtn: I.querySelector("[data-sound]"),
+    volumeSlider: I.querySelector("[data-volume]"),
     arenaHost: I.querySelector("[data-arena]"),
   },
   te = new StarWarsAudio(),
@@ -2687,16 +2659,56 @@ function Se(e) {
 }
 for (const e of I.querySelectorAll("[data-symbol]"))
   e.addEventListener("click", () => Se(e.dataset.symbol));
+// 聲量：0–100 對應內部 0–1；預設 67.5（內部 0.675，即舊預設 0.45 加大 50%）
+const VOL_KEY = "star-battle-volume";
+const VOL_DEFAULT = 67.5;
+function readSavedVolume() {
+  try {
+    const raw = localStorage.getItem(VOL_KEY);
+    if (raw === null) return VOL_DEFAULT;
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : VOL_DEFAULT;
+  } catch {
+    return VOL_DEFAULT;
+  }
+}
+function applyVolume(v, save) {
+  const n = Math.min(100, Math.max(0, Number(v)));
+  te.setVolume(n);
+  A.volumeSlider.value = String(n);
+  A.volumeSlider.style.setProperty("--vol", n + "%");
+  if (save) {
+    try {
+      localStorage.setItem(VOL_KEY, String(n));
+    } catch {}
+  }
+}
+applyVolume(readSavedVolume(), false);
+A.volumeSlider.addEventListener("input", () => {
+  // 只改聲量，唔會因為拉桿而自動開聲
+  applyVolume(A.volumeSlider.value, true);
+});
+function paintSound(on, failed) {
+  A.soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  A.soundBtn.textContent = "音效";
+  if (failed) {
+    A.soundBtn.dataset.failed = "true";
+    A.soundBtn.title = "音效無法啟動";
+    A.soundBtn.setAttribute("aria-label", "音效（無法啟動）");
+  } else {
+    delete A.soundBtn.dataset.failed;
+    A.soundBtn.removeAttribute("title");
+    A.soundBtn.setAttribute("aria-label", on ? "音效（開）" : "音效（關）");
+  }
+}
 A.soundBtn.addEventListener("click", async () => {
   if (te.isEnabled) {
-    (te.disable(),
-      A.soundBtn.setAttribute("aria-pressed", "false"),
-      (A.soundBtn.textContent = "音效關（先撳先開）"));
+    te.disable();
+    paintSound(false, false);
     return;
   }
   const e = await te.enable();
-  (A.soundBtn.setAttribute("aria-pressed", e ? "true" : "false"),
-    (A.soundBtn.textContent = e ? "音效開" : "音效無法啟動"));
+  paintSound(e, !e);
 });
 window.addEventListener("offline", () => {
   ($("網絡已斷線。恢復後會自動重連；斷線期間唔會顯示舊快照當實時。"),

@@ -22,3 +22,16 @@
 .trend-strip{display:none!important}
 .arena-col .army-stage{margin-top:10px}
 @media(orientation:landscape)and (max-height:540px){.arena-col .army-stage{margin-top:4px}}
+
+/* 聲量拉桿 */
+.toolbar .vol{display:inline-flex;align-items:center;gap:4px}
+.toolbar input[type=range][data-volume]{-webkit-appearance:none;appearance:none;width:96px;height:22px;margin:0;background:transparent;cursor:pointer;touch-action:none}
+.toolbar input[type=range][data-volume]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#f0c36a 0 var(--vol,67.5%),#3a3b42 var(--vol,67.5%) 100%)}
+.toolbar input[type=range][data-volume]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#f0c36a;border:1px solid #1a1b20}
+.toolbar input[type=range][data-volume]::-moz-range-track{height:4px;border-radius:2px;background:#3a3b42}
+.toolbar input[type=range][data-volume]::-moz-range-progress{height:4px;border-radius:2px;background:#f0c36a}
+.toolbar input[type=range][data-volume]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f0c36a;border:1px solid #1a1b20}
+.toolbar button.sound[data-failed=true]{border-color:#8a4d48;color:#ffb4a8}
+@media(max-width:560px){.toolbar input[type=range][data-volume]{width:80px}}
+
+.toolbar .sound-ctl{display:inline-flex;align-items:center;gap:8px}

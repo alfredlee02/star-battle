@@ -11,7 +11,7 @@ export class StarWarsAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private enabled = false;
-  private volume = 0.45;
+  private volume = 0.675;
   private active = 0;
 
   get isEnabled(): boolean {
