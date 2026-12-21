@@ -125,6 +125,20 @@ export function computePriceRange(bars: Kline[], levels: TrendLevels): PriceRang
   return { low: lo, high: hi, last };
 }
 
+/** v0.2.20：BTC 戰場最少闊度（點）。XAUT 唔套用 */
+export const BTC_MIN_SPAN = 3500;
+
+/**
+ * BTC：闊度細過最少闊度時，以現價（range.last）為中心向兩邊拉開到最少闊度；
+ * 原本已經夠闊就保留，唔收窄。其他品種原樣返回。
+ */
+export function applyMinSpan(range: PriceRange, symbol: string): PriceRange {
+  if (symbol !== 'BTCUSDT') return range;
+  if (range.high - range.low >= BTC_MIN_SPAN) return range;
+  const half = BTC_MIN_SPAN / 2;
+  return { low: range.last - half, high: range.last + half, last: range.last };
+}
+
 export type TrendListener = (snap: TrendSnapshot) => void;
 
 /** 走勢數據源（無畫面） */
@@ -204,7 +218,7 @@ export class TrendStrip {
       this.bars = m1;
       this.hourly = h1;
       this.levels = computeLevels(h1, m1[m1.length - 1].close);
-      this.range = computePriceRange(m1, this.levels);
+      this.range = applyMinSpan(computePriceRange(m1, this.levels), this.symbol);
       this.state = 'ok';
       this.failMsg = '';
       this.updatedAt = Date.now();
