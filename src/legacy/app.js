@@ -2020,8 +2020,8 @@ function Xe(e) {
     // 現價數字同品種字最後先畫，蓋喺左右端、支持、壓力字上面（重疊照留）
     const midX = f * w;
     const shownMid = lastTradePrice > 0 ? lastTradePrice : midPrice;
-    const midSize = w <= 500 ? 38 : 42;
-    // v0.2.18 預覽：現價數字加大 6px，現價數字連上面品種字成組向上移 8px
+    const midSize = w <= 500 ? 64 : 72;
+    // v0.2.19 本機預覽：現價數字加大至桌面 72px／手機 64px；現價數字連上面品種字成組向上移 8px（同 v0.2.18）
     const midBox = put("mid", shownMid, midX, "center", 0, LIVE_COLOR[lastTradeDir], midSize, -8);
     // 現價數字上面一行品種字（細楷 btc／xaut），同色、同淺色描邊，同數字一齊置中
     {
