@@ -43,3 +43,21 @@
 .army-stage:fullscreen{width:100vw;height:100vh;margin:0;border:0;background:#1c303e}
 .army-stage:fullscreen .army-fs-btn{right:14px;bottom:14px;width:40px;height:40px}
 @media(max-width:560px){.army-fs-btn{width:30px;height:30px;right:6px;bottom:40px}.army-stage:fullscreen .army-fs-btn{right:8px;bottom:44px;width:34px;height:34px}.army-fs-btn svg{width:18px;height:18px}}
+
+/* v0.2.21 預覽：「實時戰場」標題行連戰場動畫搬去頁面最頂，其後先係頁面標題同工具列 */
+.panel-battle-top{padding-bottom:0}
+.panel-flow{padding-top:0}
+.app-head{border-top:1px solid rgba(255,255,255,.08)}
+@media(orientation:landscape) and (max-height:540px){
+html,body,#app,.app-shell{height:auto;min-height:100dvh}
+body{overflow:auto}
+.panel-battle-top,.panel-flow{display:block;flex:none;overflow:visible}
+.panel-battle-top{padding:6px 0 0}
+.panel-battle-top .panel-head{margin:0 12px 4px}
+.panel-battle-top [data-arena-col]{display:block;height:auto}
+.panel-battle-top .army-stage{height:clamp(200px,62dvh,320px);min-height:200px;margin:0;border-right:0}
+.panel-flow{padding:8px 0 0}
+.panel-flow .flow-block{grid-column:auto;margin:0 12px;padding:0;overflow:visible}
+.panel-flow .flow-block.hidden{display:none;visibility:visible}
+.panel-flow>.foot-note{margin:6px 12px}
+}
