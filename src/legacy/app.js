@@ -2304,16 +2304,13 @@ const I = document.createElement("div");
 I.className = "app-shell";
 I.innerHTML = [
   '<div class="panel panel-battle-top">',
-  '  <div class="panel-head"><h2>實時戰場</h2><span class="status-line" data-status>準備連線…</span></div>',
+  '  <div class="panel-head"><h1 class="top-title">⚔豬髀實時大戰<span class="version">v' + De + '</span></h1><span class="status-line" data-status>準備連線…</span></div>',
   '  <div class="fail-box hidden" data-fail></div>',
   '  <div class="arena-col" data-arena-col>',
   '    <div data-trend></div>',
   "    <div data-arena></div>",
   '  </div>',
   '</div>',
-  '<header class="app-head">',
-  "  <div><h1>⚔豬髀實時大戰<span class=\"version\">v" + De + "</span></h1><p data-subtitle>個人用多空戰場 · 左右係價位 · 企兵係而家掛單 · 唔含倉位或買賣建議</p></div>",
-  "</header>",
   '<div class="toolbar">',
   '  <div class="symbol-switch" role="group" aria-label="標的">',
   '    <button type="button" data-symbol="BTC" aria-pressed="true">BTC</button>',
