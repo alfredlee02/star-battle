@@ -2045,6 +2045,40 @@ function Xe(e) {
     }
     ctx.restore();
   }
+  // v0.2.23 本機預覽：戰場動畫入面最底加一排淺白半透明價格刻度，每 500 一刻（250 嘅整數倍價位），
+  // x 位置同企兵／支持壓力線用同一套 priceToFrac(price, priceLo, priceHi)
+  let axisTicks = [];
+  const AXIS_STEP = 500;
+  function drawPriceScale(ctx, w, h) {
+    axisTicks = [];
+    if (!trendOk || !(priceHi > priceLo)) return;
+    const size = w <= 500 ? 9 : 10;
+    const tickH = 4;
+    const tickBottom = h - 1;
+    const textBottom = tickBottom - tickH - 1;
+    ctx.save();
+    ctx.font = '500 ' + size + 'px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillStyle = "rgba(0,0,0,1)";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+    ctx.lineWidth = 1;
+    const first = Math.ceil(priceLo / AXIS_STEP - 1e-9) * AXIS_STEP;
+    for (let p = first; p <= priceHi + 1e-6; p += AXIS_STEP) {
+      const raw = (p - priceLo) / (priceHi - priceLo);
+      const frac = priceToFrac(p, priceLo, priceHi);
+      const x = frac * w;
+      const text = fmtPrice(p);
+      const tw = ctx.measureText(text).width;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + 0.5, tickBottom);
+      ctx.lineTo(Math.round(x) + 0.5, tickBottom - tickH);
+      ctx.stroke();
+      ctx.fillText(text, x, textBottom);
+      axisTicks.push({ price: p, text, x, frac, raw, clamped: Math.abs(frac - raw) > 1e-9, left: x - tw / 2, right: x + tw / 2, top: textBottom - size, bottom: textBottom });
+    }
+    ctx.restore();
+  }
   function drawFail(ctx, w, h) {
     if (!fieldFail) return;
     ctx.save();
@@ -2132,6 +2166,7 @@ function Xe(e) {
     }
     for (const k of D) k.kind === "air" && Ie(d, i, r, f, l, k, m, Qe);
     drawPriceLabels(d, i, r);
+    drawPriceScale(d, i, r);
     drawFail(d, i, r);
     (je(m), (e.dataset.battleActiveAttacks = String(D.length)));
     e.dataset.battleBookCols = String(bookCols.filter((c) => c.soldierCount > 0).length);
@@ -2282,6 +2317,7 @@ function Xe(e) {
           fieldFail,
           levels: levelsSR,
           priceLabels,
+          axisTicks,
           lastTradePrice,
           lastTradeDir,
           lastTradeColor: LIVE_COLOR[lastTradeDir],
