@@ -1,9 +1,9 @@
 /* star-battle service worker — 由 vite plugin 注入 precache 清單同 build hash */
-const CACHE = 'star-battle-my4j7yvm';
+const CACHE = 'star-battle-my725mji';
 const ASSETS = [
   "./",
-  "./assets/index-CfFUXMA-.js",
-  "./assets/index-YhFM1_zk.css",
+  "./assets/index-B0BLeHZt.js",
+  "./assets/index-yYRU7GV9.css",
   "./chibi/buy-air.png",
   "./chibi/buy-armor.png",
   "./chibi/buy-artillery.png",
