@@ -20,6 +20,8 @@ export interface BookColumn {
   xFrac: number;
   hasVehicle: boolean;
   artillery: boolean;
+  heavy: boolean;
+  superheavy: boolean;
   soldierCount: number;
 }
 
@@ -27,6 +29,10 @@ export interface BookColumn {
 export const VEHICLE_RATIO = 0.25;
 /** 相對最厚欄：≥ 呢個比例改出炮兵載具 */
 export const ARTILLERY_RATIO = 0.55;
+/** 相對最厚欄：≥ 呢個比例改出重型載具（預覽門檻） */
+export const HEAVY_RATIO = 0.75;
+/** 相對最厚欄：≥ 呢個比例改出超重載具（預覽門檻） */
+export const SUPER_RATIO = 0.92;
 /** 低過呢個比例當空欄（太薄睇唔清） */
 export const MIN_RATIO = 0.02;
 
@@ -49,7 +55,7 @@ export function buildColumns(
   if (!(rangeHi > rangeLo) || !(midPrice > 0) || widthPx <= 0) return [];
   const nCols = Math.max(16, Math.min(36, Math.floor(widthPx / 30)));
   const span = rangeHi - rangeLo;
-  const raw: Omit<BookColumn, 'ratio' | 'hasVehicle' | 'artillery' | 'soldierCount'>[] = [];
+  const raw: Omit<BookColumn, 'ratio' | 'hasVehicle' | 'artillery' | 'heavy' | 'superheavy' | 'soldierCount'>[] = [];
 
   for (let i = 0; i < nCols; i++) {
     const lo = rangeLo + (span * i) / nCols;
@@ -92,12 +98,14 @@ export function buildColumns(
   return raw.map((c) => {
     const ratio = maxUsd > 0 ? c.usd / maxUsd : 0;
     if (ratio < MIN_RATIO || c.usd <= 0) {
-      return { ...c, ratio: 0, hasVehicle: false, artillery: false, soldierCount: 0 };
+      return { ...c, ratio: 0, hasVehicle: false, artillery: false, heavy: false, superheavy: false, soldierCount: 0 };
     }
     const hasVehicle = ratio >= VEHICLE_RATIO;
     const artillery = ratio >= ARTILLERY_RATIO;
+    const heavy = ratio >= HEAVY_RATIO;
+    const superheavy = ratio >= SUPER_RATIO;
     const soldierCount = Math.max(1, Math.min(8, Math.round(ratio * 8)));
-    return { ...c, ratio, hasVehicle, artillery, soldierCount };
+    return { ...c, ratio, hasVehicle, artillery, heavy, superheavy, soldierCount };
   });
 }
 

@@ -1597,13 +1597,15 @@ function At(e, a, s, t, n, o, d, i, r) {
       const x0 = a * R(y.xFrac, 0.03, 0.97);
       const depthY = l + s * (0.008 * ((y.index % 3) - 1));
       if (y.hasVehicle) {
+        const kind = y.superheavy ? 'super' : y.heavy ? 'heavy' : y.artillery ? 'artillery' : 'armor';
+        const mult = ze.garrison[h][kind === 'armor' ? 'armor' : 'artillery'];
         W(
           e,
           x0,
           depthY,
           h,
-          y.artillery ? 'artillery' : 'armor',
-          g * 0.88 * ze.garrison[h][y.artillery ? 'artillery' : 'armor'],
+          kind,
+          g * 0.88 * mult,
           o + t,
           0,
         );

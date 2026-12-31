@@ -1,8 +1,8 @@
 // Q 版星戰 sprite（用戶批准嘅 chibi-style/sprites-transparent 套圖，已去背、裁邊、縮到最長邊 320）
-const KINDS = ['infantry', 'grenade', 'armor', 'artillery', 'air', 'hq'];
+const KINDS = ['infantry', 'grenade', 'armor', 'artillery', 'heavy', 'super', 'air', 'hq'];
 const IMG = {};
 const BASE = import.meta.env.BASE_URL || './';
-let pending = 12;
+let pending = 16;
 const waiters = [];
 for (const side of ['buy', 'sell']) {
   for (const kind of KINDS) {
@@ -32,6 +32,10 @@ const H = {
   'buy-artillery': 19.7,
   'sell-armor': 32.5,
   'sell-artillery': 34.0,
+  'buy-heavy': 25.966,
+  'buy-super': 38.930,
+  'sell-heavy': 53.464,
+  'sell-super': 95.588,
 };
 // 腳底中心（sprite 底部 8% 範圍嘅水平中心 / 闊度）
 const FOOT_X = {
@@ -43,6 +47,10 @@ const FOOT_X = {
   'buy-artillery': 484 / 921,
   'sell-armor': 386 / 646,
   'sell-artillery': 500 / 805,
+  'buy-heavy': 0.498,
+  'buy-super': 0.499,
+  'sell-heavy': 0.498,
+  'sell-super': 0.508,
   'buy-hq': 447 / 895,
   'sell-hq': 379 / 759,
 };
@@ -69,7 +77,7 @@ export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0) {
     if (kind === 'infantry') {
       // 行路：成個圖上下彈
       bob = -Math.abs(Math.sin(d)) * 1.8 * o;
-    } else if (kind === 'armor' || kind === 'artillery') {
+    } else if (kind === 'armor' || kind === 'artillery' || kind === 'heavy' || kind === 'super') {
       bob = -Math.abs(Math.sin(d * 1.5)) * 0.7 * o;
     }
     if (i > 0) {
