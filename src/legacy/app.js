@@ -1603,7 +1603,7 @@ function drawGarrisonShot(e, x, y, side, kind, fire, p, w, h, g) {
     const flash = (1 - p / 0.18) * power;
     e.fillStyle = kind === "infantry" ? "rgba(255,220,120," + (0.85 * flash) + ")" : "rgba(255,186,72," + (0.9 * flash) + ")";
     e.beginPath();
-    e.arc(sx, sy, (kind === "super" ? 9 : kind === "heavy" ? 7 : kind === "artillery" ? 6 : 4) * flash, 0, Math.PI * 2);
+    e.arc(sx, sy, (kind === "super" ? 9 : kind === "heavy" ? 7 : kind === "artillery" ? 6 : 4) * flash * 2, 0, Math.PI * 2);
     e.fill();
   }
   const travel = Math.min(1, p / 0.72);
@@ -1612,7 +1612,7 @@ function drawGarrisonShot(e, x, y, side, kind, fire, p, w, h, g) {
   const by = sy + (ty - sy) * travel - 4 * arc * travel * (1 - travel);
   if (p < 0.78) {
     e.strokeStyle = kind === "infantry" ? "rgba(255,230,150,.9)" : kind === "armor" ? "rgba(180,230,255,.95)" : "rgba(255,196,90,.95)";
-    e.lineWidth = (kind === "infantry" ? 1.2 : kind === "armor" ? 2 : kind === "artillery" ? 3 : kind === "heavy" ? 3.4 : 4.2) * power;
+    e.lineWidth = (kind === "infantry" ? 1.2 : kind === "armor" ? 2 : kind === "artillery" ? 3 : kind === "heavy" ? 3.4 : 4.2) * power * 2;
     e.beginPath();
     e.moveTo(sx, sy);
     e.lineTo(bx, by);
@@ -1625,20 +1625,20 @@ function drawGarrisonShot(e, x, y, side, kind, fire, p, w, h, g) {
     }
     e.fillStyle = kind === "armor" ? "#d7f4ff" : "#ffe7a8";
     e.beginPath();
-    e.arc(bx, by, (kind === "infantry" ? 1.6 : 2.6) * power, 0, Math.PI * 2);
+    e.arc(bx, by, (kind === "infantry" ? 1.6 : 2.6) * power * 2, 0, Math.PI * 2);
     e.fill();
     if (kind === "artillery" || kind === "super") {
       e.fillStyle = "rgba(220,210,190,.45)";
       e.beginPath();
-      e.arc(sx - dir * 6, sy - 4, 5 * power, 0, Math.PI * 2);
+      e.arc(sx - dir * 6, sy - 4, 5 * power * 2, 0, Math.PI * 2);
       e.fill();
     }
   } else {
     const hit = (p - 0.78) / 0.22;
     e.strokeStyle = "rgba(255,170,70," + (1 - hit) + ")";
-    e.lineWidth = 1.6 * power;
+    e.lineWidth = 1.6 * power * 2;
     e.beginPath();
-    e.arc(tx, ty, (6 + 16 * hit) * power, 0, Math.PI * 2);
+    e.arc(tx, ty, (6 + 16 * hit) * power * 2, 0, Math.PI * 2);
     e.stroke();
   }
   e.restore();
@@ -2069,7 +2069,7 @@ function Xe(e) {
     ctx.textBaseline = "bottom";
     ctx.lineJoin = "round";
     const put = (kind, price, x, align, row, color, fontPx = size, yOff = 0) => {
-      ctx.font = `700 ${fontPx}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+      ctx.font = `${kind === "mid" ? 900 : 700} ${fontPx}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
       const text = fmtPrice(price);
       const tw = ctx.measureText(text).width;
       let left = align === "left" ? x : align === "right" ? x - tw : x - tw / 2;
@@ -2077,9 +2077,11 @@ function Xe(e) {
       const y = baseY + row * rowH + yOff;
       ctx.lineWidth = kind === "mid" ? 6 : 3;
       ctx.strokeStyle = "rgba(236,245,250,.9)";
+      if (kind === "mid") ctx.globalAlpha = 0.8;
       ctx.strokeText(text, left, y);
       ctx.fillStyle = color;
       ctx.fillText(text, left, y);
+      if (kind === "mid") ctx.globalAlpha = 1;
       const box = { kind, price, text, left, right: left + tw, center: left + tw / 2, anchorX: x, top: y - fontPx, bottom: y, row, fontPx };
       priceLabels.push(box);
       return box;
@@ -2122,16 +2124,18 @@ function Xe(e) {
     {
       const symText = String(ne || "BTC").toLowerCase();
       const symSize = size;
-      ctx.font = `700 ${symSize}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
+      ctx.font = `900 ${symSize}px "Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`;
       const sw = ctx.measureText(symText).width;
       let sLeft = midBox.center - sw / 2;
       sLeft = Math.min(Math.max(sLeft, 3), w - sw - 3);
       const symBottom = midBox.top - 1;
       ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(236,245,250,.9)";
+      ctx.globalAlpha = 0.8;
       ctx.strokeText(symText, sLeft, symBottom);
       ctx.fillStyle = LIVE_COLOR[lastTradeDir];
       ctx.fillText(symText, sLeft, symBottom);
+      ctx.globalAlpha = 1;
       // 避讓計算連品種字一齊計
       midBox.top = symBottom - symSize;
       midBox.left = Math.min(midBox.left, sLeft);
