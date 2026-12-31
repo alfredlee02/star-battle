@@ -1090,9 +1090,9 @@ const bt = {
     air: (e, a, s, t, n) => mt(e, a, s, t),
   },
   Be = new Map();
-function W(e, a, s, t, n, o = 1, d = 0, i = 0) {
+function W(e, a, s, t, n, o = 1, d = 0, i = 0, hover = false, lift = 0) {
   // Q 版預覽：用批准嘅 Q 版 sprite
-  drawChibiUnit(e, a, s, t, n, o, d, i);
+  drawChibiUnit(e, a, s, t, n, o, d, i, hover, lift);
 }
 function Ne(e, a, s, t, n) {
   // Q 版預覽：Q 版 HQ sprite
@@ -1599,15 +1599,19 @@ function At(e, a, s, t, n, o, d, i, r) {
       if (y.hasVehicle) {
         const kind = y.superheavy ? 'super' : y.heavy ? 'heavy' : y.artillery ? 'artillery' : 'armor';
         const mult = ze.garrison[h][kind === 'armor' ? 'armor' : 'artillery'];
+        const hover = h === 'buy';
+        const lift = hover ? s * 0.045 * 3 : 0;
         W(
           e,
           x0,
-          depthY,
+          depthY - lift,
           h,
           kind,
           g * 0.88 * mult,
           o + t,
           0,
+          hover,
+          lift,
         );
       }
       const nSold = y.soldierCount;
@@ -1982,7 +1986,7 @@ function Xe(e) {
       let left = align === "left" ? x : align === "right" ? x - tw : x - tw / 2;
       left = Math.min(Math.max(left, 3), w - tw - 3);
       const y = baseY + row * rowH + yOff;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = kind === "mid" ? 6 : 3;
       ctx.strokeStyle = "rgba(236,245,250,.9)";
       ctx.strokeText(text, left, y);
       ctx.fillStyle = color;
@@ -2034,7 +2038,7 @@ function Xe(e) {
       let sLeft = midBox.center - sw / 2;
       sLeft = Math.min(Math.max(sLeft, 3), w - sw - 3);
       const symBottom = midBox.top - 1;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(236,245,250,.9)";
       ctx.strokeText(symText, sLeft, symBottom);
       ctx.fillStyle = LIVE_COLOR[lastTradeDir];

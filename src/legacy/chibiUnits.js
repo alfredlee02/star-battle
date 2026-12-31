@@ -60,7 +60,7 @@ function ready(im) {
 }
 
 // 同 W() 一樣嘅參數：(ctx, x, y, side, kind, scale, walk, phase)
-export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0) {
+export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0, hover = false, lift = 0) {
   const key = side + '-' + kind;
   const im = IMG[key];
   if (!ready(im)) return;
@@ -78,7 +78,8 @@ export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0) {
       // 行路：成個圖上下彈
       bob = -Math.abs(Math.sin(d)) * 1.8 * o;
     } else if (kind === 'armor' || kind === 'artillery' || kind === 'heavy' || kind === 'super') {
-      bob = -Math.abs(Math.sin(d * 1.5)) * 0.7 * o;
+      // 企喺價位嘅買方飛行載具：離地之後只做好微少上下飄
+      bob = hover ? Math.sin(d * 1.1) * 1.1 * o : -Math.abs(Math.sin(d * 1.5)) * 0.7 * o;
     }
     if (i > 0) {
       // 開火／掟彈：向前一衝再彈返
@@ -96,10 +97,18 @@ export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0) {
         ? w * 0.42
         : w * 0.4;
     const sh = Math.max(1.2, g * 0.17);
-    e.fillStyle = '#0a1a2566';
-    e.beginPath();
-    e.ellipse(0, -0.4 - bob * 0.3, g, sh, 0, 0, Math.PI * 2);
-    e.fill();
+    if (hover) {
+      // 浮起嘅買方載具：影留喺地面，比貼地嗰個淺
+      e.fillStyle = 'rgba(10,26,37,0.09)';
+      e.beginPath();
+      e.ellipse(0, lift - bob - 0.4, g * 0.92, sh, 0, 0, Math.PI * 2);
+      e.fill();
+    } else {
+      e.fillStyle = '#0a1a2566';
+      e.beginPath();
+      e.ellipse(0, -0.4 - bob * 0.3, g, sh, 0, 0, Math.PI * 2);
+      e.fill();
+    }
   }
   if (rot) e.rotate(rot);
   e.imageSmoothingEnabled = true;
