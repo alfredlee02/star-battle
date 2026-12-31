@@ -1659,28 +1659,25 @@ function At(e, a, s, t, n, o, d, i, r) {
       const depthY = l + s * (0.008 * ((y.index % 3) - 1));
       const fire = garrisonFires.find((f) => f.index === y.index && i - f.start >= 0 && i - f.start < 900);
       const fireP = fire ? (i - fire.start) / 900 : 0;
-      const fireKick = fire ? Math.sin(Math.min(1, fireP / 0.45) * Math.PI) : 0;
       if (y.hasVehicle) {
         const kind = y.superheavy ? 'super' : y.heavy ? 'heavy' : y.artillery ? 'artillery' : 'armor';
         const mult = ze.garrison[h][kind === 'armor' ? 'armor' : 'artillery'];
         const hover = h === 'buy';
         const lift = hover ? s * 0.045 * 3 : 0;
-        const dir = h === 'buy' ? 1 : -1;
-        const recoil = fire && fire.kind !== 'infantry' ? -dir * fireKick * (kind === 'super' ? 7 : kind === 'heavy' ? 5.5 : kind === 'artillery' ? 4.5 : 3.2) : 0;
         W(
           e,
-          x0 + recoil,
+          x0,
           depthY - lift,
           h,
           kind,
           g * 0.88 * mult,
           o + t,
-          fire && fire.kind !== 'infantry' ? fireKick : 0,
+          0,
           hover,
           lift,
         );
         if (fire && fire.kind !== 'infantry') {
-          drawGarrisonShot(e, x0 + recoil, depthY - lift, h, kind, fire, fireP, a, s, g);
+          drawGarrisonShot(e, x0, depthY - lift, h, kind, fire, fireP, a, s, g);
         }
       }
       const nSold = y.soldierCount;
@@ -1689,8 +1686,7 @@ function At(e, a, s, t, n, o, d, i, r) {
         const q = o * (0.9 + (si % 5) * 0.07) + si;
         const qx = a * R(y.xFrac + spread, 0.02, 0.98);
         const E = depthY + s * (0.01 + ((si % 3) - 1) * 0.012);
-        const soldierFire = fire && !y.hasVehicle && si === 0 ? fireKick : 0;
-        W(e, qx, E, h, 'infantry', g * (0.82 + (si % 4) * 0.04), q * 2.1, soldierFire);
+        W(e, qx, E, h, 'infantry', g * (0.82 + (si % 4) * 0.04), q * 2.1, 0);
       }
       if (fire && !y.hasVehicle) {
         drawGarrisonShot(e, x0, depthY, h, 'infantry', fire, fireP, a, s, g);
