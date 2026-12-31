@@ -78,11 +78,13 @@ export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0, hover = 
       // 行路：成個圖上下彈
       bob = -Math.abs(Math.sin(d)) * 1.8 * o;
     } else if (kind === 'armor' || kind === 'artillery' || kind === 'heavy' || kind === 'super') {
-      // 企喺價位嘅買方飛行載具：離地之後只做好微少上下飄
-      bob = hover ? Math.sin(d * 1.1) * 1.1 * o : -Math.abs(Math.sin(d * 1.5)) * 0.7 * o;
+      // 帝國軍車型載具貼地，唔向上郁。反抗軍飛行載具保留浮起後嘅微微上下飄。
+      if (side === 'sell') bob = 0;
+      else bob = hover ? Math.sin(d * 1.1) * 1.1 * o : -Math.abs(Math.sin(d * 1.5)) * 0.7 * o;
     }
-    if (i > 0) {
-      // 開火／掟彈：向前一衝再彈返
+    const empireVehicle = side === 'sell' && (kind === 'armor' || kind === 'artillery' || kind === 'heavy' || kind === 'super');
+    if (i > 0 && !empireVehicle) {
+      // 開火／掟彈：向前一衝再彈返。帝國軍車型載具唔做呢下。
       const k = Math.sin(Math.min(1, i) * Math.PI);
       dx = dir * k * (kind === 'grenade' ? 1.2 : 2.4) * o;
       bob -= k * 1.2 * o;
