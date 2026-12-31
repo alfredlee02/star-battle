@@ -1583,6 +1583,67 @@ function Qt(e, a, s, t, n, o, d) {
   }
   e.restore();
 }
+
+let garrisonFires = [];
+function garrisonPower(notional) {
+  if (notional >= 25e4) return 1.55;
+  if (notional >= 5e4) return 1.2;
+  if (notional >= 1e4) return 0.9;
+  return 0.62;
+}
+function drawGarrisonShot(e, x, y, side, kind, fire, p, w, h, g) {
+  const dir = side === "buy" ? 1 : -1;
+  const power = garrisonPower(fire.notional);
+  const tx = w * fire.targetFrac;
+  const ty = y - (kind === "infantry" ? g * 8 : g * 10);
+  const sx = x + dir * g * (kind === "infantry" ? 8 : kind === "super" ? 28 : kind === "heavy" ? 22 : 16);
+  const sy = y - g * (kind === "infantry" ? 10 : kind === "super" ? 18 : 12);
+  e.save();
+  if (p < 0.18) {
+    const flash = (1 - p / 0.18) * power;
+    e.fillStyle = kind === "infantry" ? "rgba(255,220,120," + (0.85 * flash) + ")" : "rgba(255,186,72," + (0.9 * flash) + ")";
+    e.beginPath();
+    e.arc(sx, sy, (kind === "super" ? 9 : kind === "heavy" ? 7 : kind === "artillery" ? 6 : 4) * flash, 0, Math.PI * 2);
+    e.fill();
+  }
+  const travel = Math.min(1, p / 0.72);
+  const bx = sx + (tx - sx) * travel;
+  const arc = kind === "artillery" || kind === "super" ? 28 * power : kind === "heavy" ? 16 * power : 4;
+  const by = sy + (ty - sy) * travel - 4 * arc * travel * (1 - travel);
+  if (p < 0.78) {
+    e.strokeStyle = kind === "infantry" ? "rgba(255,230,150,.9)" : kind === "armor" ? "rgba(180,230,255,.95)" : "rgba(255,196,90,.95)";
+    e.lineWidth = (kind === "infantry" ? 1.2 : kind === "armor" ? 2 : kind === "artillery" ? 3 : kind === "heavy" ? 3.4 : 4.2) * power;
+    e.beginPath();
+    e.moveTo(sx, sy);
+    e.lineTo(bx, by);
+    e.stroke();
+    if (kind === "heavy" || kind === "super") {
+      e.beginPath();
+      e.moveTo(sx, sy + 4);
+      e.lineTo(bx, by + 4);
+      e.stroke();
+    }
+    e.fillStyle = kind === "armor" ? "#d7f4ff" : "#ffe7a8";
+    e.beginPath();
+    e.arc(bx, by, (kind === "infantry" ? 1.6 : 2.6) * power, 0, Math.PI * 2);
+    e.fill();
+    if (kind === "artillery" || kind === "super") {
+      e.fillStyle = "rgba(220,210,190,.45)";
+      e.beginPath();
+      e.arc(sx - dir * 6, sy - 4, 5 * power, 0, Math.PI * 2);
+      e.fill();
+    }
+  } else {
+    const hit = (p - 0.78) / 0.22;
+    e.strokeStyle = "rgba(255,170,70," + (1 - hit) + ")";
+    e.lineWidth = 1.6 * power;
+    e.beginPath();
+    e.arc(tx, ty, (6 + 16 * hit) * power, 0, Math.PI * 2);
+    e.stroke();
+  }
+  e.restore();
+}
+
 function At(e, a, s, t, n, o, d, i, r) {
   /* r = book columns (or legacy garrison). n = midFrac (現價). */
   const l = s * ve(t),
@@ -1596,23 +1657,31 @@ function At(e, a, s, t, n, o, d, i, r) {
       const h = y.side;
       const x0 = a * R(y.xFrac, 0.03, 0.97);
       const depthY = l + s * (0.008 * ((y.index % 3) - 1));
+      const fire = garrisonFires.find((f) => f.index === y.index && i - f.start >= 0 && i - f.start < 900);
+      const fireP = fire ? (i - fire.start) / 900 : 0;
+      const fireKick = fire ? Math.sin(Math.min(1, fireP / 0.45) * Math.PI) : 0;
       if (y.hasVehicle) {
         const kind = y.superheavy ? 'super' : y.heavy ? 'heavy' : y.artillery ? 'artillery' : 'armor';
         const mult = ze.garrison[h][kind === 'armor' ? 'armor' : 'artillery'];
         const hover = h === 'buy';
         const lift = hover ? s * 0.045 * 3 : 0;
+        const dir = h === 'buy' ? 1 : -1;
+        const recoil = fire && fire.kind !== 'infantry' ? -dir * fireKick * (kind === 'super' ? 7 : kind === 'heavy' ? 5.5 : kind === 'artillery' ? 4.5 : 3.2) : 0;
         W(
           e,
-          x0,
+          x0 + recoil,
           depthY - lift,
           h,
           kind,
           g * 0.88 * mult,
           o + t,
-          0,
+          fire && fire.kind !== 'infantry' ? fireKick : 0,
           hover,
           lift,
         );
+        if (fire && fire.kind !== 'infantry') {
+          drawGarrisonShot(e, x0 + recoil, depthY - lift, h, kind, fire, fireP, a, s, g);
+        }
       }
       const nSold = y.soldierCount;
       for (let si = 0; si < nSold; si++) {
@@ -1620,7 +1689,11 @@ function At(e, a, s, t, n, o, d, i, r) {
         const q = o * (0.9 + (si % 5) * 0.07) + si;
         const qx = a * R(y.xFrac + spread, 0.02, 0.98);
         const E = depthY + s * (0.01 + ((si % 3) - 1) * 0.012);
-        W(e, qx, E, h, 'infantry', g * (0.82 + (si % 4) * 0.04), q * 2.1, 0);
+        const soldierFire = fire && !y.hasVehicle && si === 0 ? fireKick : 0;
+        W(e, qx, E, h, 'infantry', g * (0.82 + (si % 4) * 0.04), q * 2.1, soldierFire);
+      }
+      if (fire && !y.hasVehicle) {
+        drawGarrisonShot(e, x0, depthY, h, 'infantry', fire, fireP, a, s, g);
       }
     }
     return;
@@ -1762,6 +1835,26 @@ function Ie(e, a, s, t, n, o, d, i) {
         C,
         v * 1.2,
       ));
+  }
+  // 出擊單位各自加一個跟呢筆成交金額嘅動作，唔改原本彈道
+  if (o.kind === "armor" && r > 0.28 && r < 0.62) {
+    const power = garrisonPower(o.trade.notional);
+    e.fillStyle = "rgba(190,230,255," + (0.55 * (1 - (r - 0.28) / 0.34)) + ")";
+    e.beginPath();
+    e.arc(a * (f > 0 ? 0.12 : 0.88), g + s * 0.02, 5 * power, 0, Math.PI * 2);
+    e.fill();
+  } else if (o.kind === "artillery" && r > 0.24 && r < 0.7) {
+    const power = garrisonPower(o.trade.notional);
+    e.fillStyle = "rgba(210,200,180," + (0.4 * (1 - (r - 0.24) / 0.46)) + ")";
+    e.beginPath();
+    e.arc(a * (f > 0 ? 0.1 : 0.9), g - v * 8, 8 * power, 0, Math.PI * 2);
+    e.fill();
+  } else if (o.kind === "grenade" && r > 0.2 && r < 0.5) {
+    e.strokeStyle = "rgba(255,220,140,.7)";
+    e.lineWidth = 1.4;
+    e.beginPath();
+    e.arc(a * (h - f * 0.05), g, 7, 0, Math.PI * 2);
+    e.stroke();
   }
   e.restore();
 }
@@ -2113,6 +2206,7 @@ function Xe(e) {
     if (
       ((g = m),
       (D = D.filter((k) => m - k.start < Me[k.kind])),
+      (garrisonFires = garrisonFires.filter((f) => m - f.start < 900)),
       q && !N && C.length && m - h >= 160)
     ) {
       const k = C.shift(),
@@ -2133,6 +2227,29 @@ function Xe(e) {
         (e.dataset.battleEvent = k.id),
         (e.dataset.battleSide = k.side),
         (e.dataset.battleTier = U));
+      // 企喺價位：被呢筆成交打到嗰邊嘅掛單先反應。買方成交打賣方掛單，賣方成交打買方掛單。
+      if (bookCols.length && Number.isFinite(k.price)) {
+        const hitSide = k.side === "buy" ? "sell" : "buy";
+        let best = null;
+        for (const col of bookCols) {
+          if (col.side !== hitSide || !(col.soldierCount > 0)) continue;
+          const dist = k.price < col.lo ? col.lo - k.price : k.price > col.hi ? k.price - col.hi : 0;
+          if (!best || dist < best.dist) best = { col, dist };
+        }
+        if (best) {
+          const kind = best.col.hasVehicle
+            ? best.col.superheavy ? "super" : best.col.heavy ? "heavy" : best.col.artillery ? "artillery" : "armor"
+            : "infantry";
+          garrisonFires.push({
+            index: best.col.index,
+            side: best.col.side,
+            kind,
+            start: m,
+            notional: k.notional,
+            targetFrac: tf,
+          });
+        }
+      }
     }
     (Q && m - Q.start >= he && ((Q = null), (b = null), Ze()),
       (d.imageSmoothingEnabled = !0),
