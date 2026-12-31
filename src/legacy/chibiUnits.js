@@ -31,11 +31,11 @@ const H = {
   'buy-armor': 13.5,
   'buy-artillery': 19.7,
   'sell-armor': 32.5,
-  'sell-artillery': 34.0,
+  'sell-artillery': 25.309,
   'buy-heavy': 25.966,
   'buy-super': 38.930,
-  'sell-heavy': 53.464,
-  'sell-super': 95.588,
+  'sell-heavy': 30.823,
+  'sell-super': 46.066,
 };
 // 腳底中心（sprite 底部 8% 範圍嘅水平中心 / 闊度）
 const FOOT_X = {
