@@ -69,3 +69,8 @@ body{overflow:auto}
 
 /* v0.2.23 本機預覽：底部兩塊買賣標籤向上移到價格刻度上面；桌面右下角全螢幕掣向上移，唔壓住最右刻度（手機掣 bottom:40px 唔郁） */
 @media(min-width:561px){.army-fs-btn{bottom:22px}.army-stage:fullscreen .army-fs-btn{bottom:22px}}
+
+/* 日夜掣：全螢幕掣左邊，同樣大小同樣式 */
+.army-daynight-btn{right:48px}
+.army-stage:fullscreen .army-daynight-btn{right:60px}
+@media(max-width:560px){.army-daynight-btn{right:42px}.army-stage:fullscreen .army-daynight-btn{right:48px}}

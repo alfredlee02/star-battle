@@ -1,5 +1,5 @@
 import './app.css';
-import { drawChibiUnit, drawChibiHQ, onChibiReady } from './chibiUnits.js';
+import { drawChibiUnit, drawChibiHQ, onChibiReady, isNightScene, setNightScene } from './chibiUnits.js';
 import { Feeds } from '../data/feeds.ts';
 import { Flow, tierOf, LIQ_MIN_VISUAL, DIVERGENCE_MIN_SAMPLES } from '../adapter/flow.ts';
 import { StarWarsAudio } from '../audio/starwars.ts';
@@ -1099,6 +1099,7 @@ function Ne(e, a, s, t, n) {
   drawChibiHQ(e, a, s, t, n);
 }
 function pt(e, a, s) {
+  const night = isNightScene();
   const t = document.createElement("canvas");
   ((t.width = Math.ceil(e * s)), (t.height = Math.ceil(a * s)));
   const n = t.getContext("2d");
@@ -1106,93 +1107,93 @@ function pt(e, a, s) {
   (n.scale(t.width / e, t.height / a),
     n.save(),
     n.scale(e / 1e3, a / 400),
-    (n.fillStyle = Z(n, 0, 170, "#a9d4ea", "#c2e2f1", "#dceefa")),
+    (n.fillStyle = Z(n, 0, 170, night ? "#071426" : "#a9d4ea", night ? "#0d2240" : "#c2e2f1", night ? "#163456" : "#dceefa")),
     n.fillRect(0, 0, 1e3, 170));
   const o = n.createRadialGradient(175, 62, 70, 175, 62, 150);
-  (o.addColorStop(0, "#fffdf2aa"),
+  (o.addColorStop(0, night ? "#d7e4f211" : "#fffdf2aa"),
     o.addColorStop(1, "#fffdf200"),
     (n.fillStyle = o),
     n.fillRect(0, 0, 360, 230),
-    p(n, "#fbfaf1", 175, 62, 104, 104),
-    p(n, "#ffffff", 160, 48, 70, 66));
+    p(n, night ? "#d5deea" : "#fbfaf1", 175, 62, 104, 104),
+    p(n, night ? "#eef3f8" : "#ffffff", 160, 48, 70, 66));
   const d = n.createRadialGradient(880, 50, 24, 880, 50, 62);
-  (d.addColorStop(0, "#ffffff88"),
+  (d.addColorStop(0, night ? "#d7e4f20d" : "#ffffff88"),
     d.addColorStop(1, "#ffffff00"),
     (n.fillStyle = d),
     n.fillRect(800, 0, 160, 130),
-    p(n, "#f8fbfe", 880, 50, 34, 34),
+    p(n, night ? "#d5deea" : "#f8fbfe", 880, 50, 34, 34),
     u(
       n,
       "M0 128 L40 112 L70 120 L110 70 L128 92 L150 40 L172 96 L196 78 L214 104 L240 122 L300 112 L340 104 L380 116 L440 120 L520 112 L600 118 L680 108 L720 116 L760 106 L800 70 L812 44 L820 78 L836 96 L850 120 L900 112 L940 100 L962 114 L1000 106 V170 H0Z",
-      "#8aa6b5",
+      night ? "#24384c" : "#8aa6b5",
     ),
     u(
       n,
       "M0 136 L30 118 L52 126 L72 100 L92 118 L118 96 L142 86 L160 112 L186 104 L210 122 L260 120 L290 110 L320 122 L380 126 L430 116 L470 126 L530 122 L590 128 L640 116 L690 124 L740 118 L775 128 L820 112 L860 122 L905 116 L950 124 L1000 118 V170 H0Z",
-      "#6c8d9e",
+      night ? "#1c2e40" : "#6c8d9e",
     ),
     u(
       n,
       "M0 146 L36 130 L60 140 L90 124 L120 136 L150 120 L175 132 L205 126 L230 140 L280 134 L320 142 L370 132 L410 140 L460 136 L510 142 L560 132 L600 140 L650 134 L690 142 L735 130 L770 140 L815 132 L850 140 L900 132 L940 142 L1000 134 V170 H0Z",
-      "#4f7386",
+      night ? "#152536" : "#4f7386",
     ),
     u(
       n,
       "M0 150 L22 144 L40 150 L58 142 L80 149 L104 143 L126 151 L150 145 L172 150 L196 142 L214 150 L240 146 L262 152 L286 144 L310 150 L334 143 L356 151 L380 146 L402 150 L426 142 L448 150 L472 145 L496 152 L520 144 L542 150 L566 143 L590 151 L612 145 L636 150 L660 142 L682 150 L706 146 L730 152 L752 143 L776 150 L800 145 L822 151 L846 142 L870 150 L892 144 L916 151 L940 145 L962 150 L984 143 L1000 149 L1000 172 L978 166 L950 172 L922 165 L896 172 L868 166 L840 172 L812 165 L786 172 L758 166 L730 172 L704 165 L676 172 L648 166 L622 172 L594 165 L566 172 L540 166 L512 172 L484 165 L458 172 L430 166 L402 172 L376 165 L348 172 L320 166 L294 172 L266 165 L238 172 L212 166 L184 172 L156 165 L130 172 L102 166 L74 172 L48 165 L22 172 L0 166Z",
-      "#5a3a22",
+      night ? "#24180f" : "#5a3a22",
     ),
     u(
       n,
       "M0 156 L40 152 L80 157 L120 152 L170 157 L220 153 L270 157 L330 152 L390 157 L450 153 L510 157 L570 152 L630 157 L690 153 L750 157 L810 152 L870 157 L930 153 L1000 156 V166 H0Z",
-      "#6e4829",
+      night ? "#322216" : "#6e4829",
     ),
-    (n.fillStyle = Z(n, 160, 240, "#f3dd9c", "#eed48c", "#e6c97c")),
+    (n.fillStyle = Z(n, 160, 240, night ? "#6d5836" : "#f3dd9c", night ? "#5e4b2e" : "#eed48c", night ? "#514026" : "#e6c97c")),
     u(n, "M0 164 Q200 156 400 164 T800 160 T1000 164 V401 H0Z", n.fillStyle),
     u(
       n,
       "M0 214 Q120 190 250 206 Q340 218 420 206 L420 226 Q320 236 220 226 Q100 214 0 236Z",
-      "#f8e7ad",
+      night ? "#7d684040" : "#f8e7ad",
     ),
     u(
       n,
       "M0 236 Q100 214 220 226 Q320 236 420 226 L420 240 Q300 252 190 240 Q90 230 0 250Z",
-      "#d9b86655",
+      night ? "#2c22142a" : "#d9b86655",
     ),
     u(
       n,
       "M560 196 Q700 172 840 190 Q930 202 1000 188 L1000 206 Q920 220 830 208 Q700 192 560 214Z",
-      "#f8e7ad",
+      night ? "#7d684040" : "#f8e7ad",
     ),
     u(
       n,
       "M560 214 Q700 192 830 208 Q920 220 1000 206 L1000 220 Q900 234 820 222 Q700 208 560 228Z",
-      "#d9b86655",
+      night ? "#2c22142a" : "#d9b86655",
     ),
     u(
       n,
       "M300 262 Q440 236 600 256 Q720 270 820 254 L820 272 Q700 288 580 274 Q440 256 300 282Z",
-      "#f8e7ad",
+      night ? "#7d684040" : "#f8e7ad",
     ),
     u(
       n,
       "M300 282 Q440 256 580 274 Q700 288 820 272 L820 288 Q690 304 570 290 Q440 274 300 298Z",
-      "#d9b86666",
+      night ? "#2c22142f" : "#d9b86666",
     ),
     u(
       n,
       "M0 330 Q160 306 320 326 Q420 338 500 328 L500 346 Q400 356 300 344 Q150 326 0 350Z",
-      "#f8e7ad",
+      night ? "#7d684040" : "#f8e7ad",
     ),
     u(
       n,
       "M0 350 Q150 326 300 344 Q400 356 500 346 L500 362 Q380 374 280 360 Q140 344 0 366Z",
-      "#d9b86655",
+      night ? "#2c22142a" : "#d9b86655",
     ),
-    u(n, "M640 344 Q800 320 1000 340 L1000 356 Q820 338 640 362Z", "#f8e7ad"),
-    u(n, "M640 362 Q820 338 1000 356 L1000 372 Q820 354 640 378Z", "#d9b86655"),
-    p(n, "#d6b25a2e", 140, 300, 120, 16),
-    p(n, "#d6b25a2e", 900, 270, 110, 14),
-    p(n, "#d6b25a26", 520, 380, 180, 14),
+    u(n, "M640 344 Q800 320 1000 340 L1000 356 Q820 338 640 362Z", night ? "#7d684040" : "#f8e7ad"),
+    u(n, "M640 362 Q820 338 1000 356 L1000 372 Q820 354 640 378Z", night ? "#2c22142a" : "#d9b86655"),
+    p(n, night ? "#1c160e15" : "#d6b25a2e", 140, 300, 120, 16),
+    p(n, night ? "#1c160e15" : "#d6b25a2e", 900, 270, 110, 14),
+    p(n, night ? "#1c160e11" : "#d6b25a26", 520, 380, 180, 14),
     n.restore());
   const i = Math.min(1.1, e / 620);
   return (
@@ -1209,8 +1210,9 @@ onChibiReady(() => {
 function yt(e, a, s, t, n = 0.5) {
   if (a < 1 || s < 1) return;
   const o = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-  ((!Y || Y.w !== a || Y.h !== s || Y.density !== o) &&
-    (Y = { w: a, h: s, density: o, canvas: pt(a, s, o) }),
+  const night = isNightScene();
+  ((!Y || Y.w !== a || Y.h !== s || Y.density !== o || Y.night !== night) &&
+    (Y = { w: a, h: s, density: o, night, canvas: pt(a, s, o) }),
     e.save(),
     (e.imageSmoothingEnabled = !0),
     e.drawImage(Y.canvas, 0, 0, a, s),
@@ -1903,14 +1905,36 @@ function Xe(e) {
         ev.preventDefault();
         ev.stopPropagation();
       });
+      const dnBtn = document.createElement("button");
+      dnBtn.type = "button";
+      dnBtn.className = "army-fs-btn army-daynight-btn";
+      const icoMoon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5A7.5 7.5 0 1 0 19.5 16 6 6 0 0 1 15 4.5z"/></svg>';
+      const icoSun = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>';
+      const syncDn = () => {
+        const night = isNightScene();
+        dnBtn.innerHTML = night ? icoMoon : icoSun;
+        dnBtn.setAttribute("aria-label", night ? "夜間，撳一下轉日間" : "日間，撳一下轉夜間");
+        dnBtn.title = night ? "夜間，撳一下轉日間" : "日間，撳一下轉夜間";
+        dnBtn.dataset.scene = night ? "night" : "day";
+      };
+      dnBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setNightScene(!isNightScene());
+        syncDn();
+      });
+      dnBtn.addEventListener("dblclick", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
       e.addEventListener("dblclick", (ev) => {
-        if (fsBtn.contains(ev.target)) return;
+        if (fsBtn.contains(ev.target) || dnBtn.contains(ev.target)) return;
         ev.preventDefault();
         toggleFs();
       });
       document.addEventListener("fullscreenchange", syncFs);
       syncFs();
-      e.replaceChildren(a, s, t, n, o, fsBtn);
+      syncDn();
+      e.replaceChildren(a, s, t, n, o, dnBtn, fsBtn);
   }
   const d = a.getContext("2d");
   let i = 0,

@@ -22,6 +22,48 @@ export function onChibiReady(f) {
   else waiters.push(f);
 }
 
+
+// 日夜場景。預設夜間；日間用返原本 sprite。選擇記喺呢部機。
+const SCENE_KEY = 'star-battle-scene';
+let nightScene = true;
+try {
+  const saved = localStorage.getItem(SCENE_KEY);
+  if (saved === 'day') nightScene = false;
+  else if (saved === 'night') nightScene = true;
+} catch {}
+export function isNightScene() {
+  return nightScene;
+}
+export function setNightScene(on) {
+  nightScene = !!on;
+  try {
+    localStorage.setItem(SCENE_KEY, nightScene ? 'night' : 'day');
+  } catch {}
+}
+
+// 夜間版：現有圖壓暗，再乘一層冷藍。v0.2.36 將上一版夜間色再壓暗一半。黑邊同陣營色保留。
+const NIGHT = new Map();
+function nightSprite(im) {
+  const hit = NIGHT.get(im);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth;
+  c.height = im.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = '#626973';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(im, 0, 0);
+  NIGHT.set(im, c);
+  return c;
+}
+
+function sceneSprite(im) {
+  return nightScene ? nightSprite(im) : im;
+}
+
 // 目標高度（css px，scale = 1），對齊之前 Q 版戰場合成預覽 compose.py
 const H = {
   'buy-infantry': 33.7,
@@ -117,10 +159,10 @@ export function drawChibiUnit(e, a, s, side, kind, o = 1, d = 0, i = 0, hover = 
   e.imageSmoothingQuality = 'high';
   // sprite 本身已經面向正確方向（買方向右、賣方向左），唔再水平翻轉
   if (kind === 'air') {
-    e.drawImage(im, -w / 2, -h / 2, w, h);
+    e.drawImage(sceneSprite(im), -w / 2, -h / 2, w, h);
   } else {
     const fx = FOOT_X[key] ?? 0.5;
-    e.drawImage(im, -fx * w, -h, w, h);
+    e.drawImage(sceneSprite(im), -fx * w, -h, w, h);
   }
   e.restore();
 }
@@ -141,6 +183,6 @@ export function drawChibiHQ(e, a, s, t, side) {
   e.imageSmoothingEnabled = true;
   e.imageSmoothingQuality = 'high';
   const fx = FOOT_X[key] ?? 0.5;
-  e.drawImage(im, -fx * w, 1.5 * t - h, w, h);
+  e.drawImage(sceneSprite(im), -fx * w, 1.5 * t - h, w, h);
   e.restore();
 }
